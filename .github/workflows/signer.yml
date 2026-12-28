@@ -1,0 +1,22 @@
+name: Signature du raccourci
+on:
+  push:
+    branches: [signature]
+    paths: ['raccourci/suivi-sante.unsigned.shortcut']
+permissions:
+  contents: write
+jobs:
+  signer:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signer
+        run: |
+          (shortcuts sign --mode anyone --input raccourci/suivi-sante.unsigned.shortcut --output raccourci/suivi-sante.shortcut 2>&1; echo "code $?") | tee raccourci/journal.txt
+          ls -l raccourci | tee -a raccourci/journal.txt
+      - name: Enregistrer le résultat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add raccourci && git commit -m "Résultat de la signature" && git push
