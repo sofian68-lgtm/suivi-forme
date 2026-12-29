@@ -3,7 +3,7 @@ import WebKit
 /// Sert les fichiers embarqués (et, le temps d'une synchro, les données Santé) sous l'adresse suivi://app/
 final class Fichiers: NSObject, WKURLSchemeHandler {
     var sante: Data?
-    private let types = ["html": "text/html; charset=utf-8", "css": "text/css", "woff2": "font/woff2", "png": "image/png", "xml": "text/xml"]
+    private let types = ["html": "text/html; charset=utf-8", "css": "text/css", "woff2": "font/woff2", "png": "image/png", "xml": "text/xml", "js": "text/javascript"]
 
     func webView(_ w: WKWebView, start t: WKURLSchemeTask) {
         guard let u = t.request.url else { return t.didFailWithError(URLError(.badURL)) }

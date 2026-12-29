@@ -13,6 +13,7 @@
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>LSRequiresIPhoneOS</key><true/>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>NSCameraUsageDescription</key><string>Pour photographier votre ticket de courses. La photo reste sur votre iPhone.</string>
 <key>NSHealthShareUsageDescription</key><string>Suivi Forme lit vos pesées, vos pas, vos nuits, votre cœur et vos séances pour les afficher. Rien ne quitte votre iPhone.</string>
 <key>NSHealthUpdateUsageDescription</key><string>Suivi Forme ne modifie rien dans Santé.</string>
 <key>UIFileSharingEnabled</key><true/>
