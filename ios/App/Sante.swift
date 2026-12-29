@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import CoreLocation // seulement pour lire les trajets déjà dans Santé : l'app ne demande jamais la position
 
 /// Lit Apple Santé et écrit les données au format de l'export officiel d'Apple,
 /// pour que la page les relise avec le même code que le fichier export.zip.
@@ -47,7 +48,7 @@ final class Sante {
     private var aLire: Set<HKObjectType> {
         var s = Set<HKObjectType>(mesures.map { HKQuantityType($0.id) })
         Self.distances.forEach { s.insert(HKQuantityType($0)) }
-        s.insert(HKCategoryType(.sleepAnalysis)); s.insert(HKCategoryType(.appleStandHour)); s.insert(HKObjectType.workoutType())
+        s.insert(HKCategoryType(.sleepAnalysis)); s.insert(HKCategoryType(.appleStandHour)); s.insert(HKObjectType.workoutType()); s.insert(HKSeriesType.workoutRoute())
         s.insert(HKCharacteristicType(.dateOfBirth))
         return s
     }
@@ -132,10 +133,33 @@ final class Sante {
             if let s = w.statistics(for: HKQuantityType(.heartRate)), let a = s.averageQuantity(), let b = s.minimumQuantity(), let c = s.maximumQuantity() {
                 ligne("<WorkoutStatistics type=\"HKQuantityTypeIdentifierHeartRate\" average=\"\(a.doubleValue(for: bpm))\" minimum=\"\(b.doubleValue(for: bpm))\" maximum=\"\(c.doubleValue(for: bpm))\" unit=\"count/min\"/>")
             }
+            for d in try await trajets(w) { ligne("<Trajet d=\"\(d)\"/>") }
             ligne("</Workout>")
         }
         ligne("</HealthData>")
         return Lecture(xml: x, depuis: tout ? "2000-01-01" : j.string(from: debut))
+    }
+
+    /// Trajets GPS d'une séance, allégés à 400 points : « lat,lon,altitude ».
+    private func trajets(_ w: HKWorkout) async throws -> [String] {
+        var R: [String] = []
+        for case let r as HKWorkoutRoute in try await echantillons(HKSeriesType.workoutRoute(), HKQuery.predicateForObjects(from: w)) {
+            var P: [CLLocation] = []
+            let suite = AsyncThrowingStream<[CLLocation], Error> { c in
+                magasin.execute(HKWorkoutRouteQuery(route: r) { _, l, fini, e in
+                    if let e { return c.finish(throwing: e) }
+                    c.yield(l ?? [])
+                    if fini { c.finish() }
+                })
+            }
+            do { for try await l in suite { P.append(contentsOf: l) } } catch { continue } // un trajet illisible n'empêche pas le reste
+            let pas = max(1, P.count / 400)
+            let s = stride(from: 0, to: P.count, by: pas).map { i in
+                String(format: "%.5f,%.5f,%.1f", locale: Locale(identifier: "en_US_POSIX"), P[i].coordinate.latitude, P[i].coordinate.longitude, P[i].altitude)
+            }
+            if s.count > 1 { R.append(s.joined(separator: " ")) }
+        }
+        return R
     }
 
     /// Totaux par jour calculés par Santé, qui retire elle-même les doublons entre montre et iPhone.
