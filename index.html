@@ -292,7 +292,7 @@ const num=(v,min=0,max=1e6)=>{if(v==null||typeof v==='boolean')return null;const
 const cl=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-const day=(s,o={day:'numeric',month:'short'})=>D(s).toLocaleDateString('fr-FR',o);
+const day=(s,o={day:'numeric',month:'short'})=>D(s).toLocaleDateString('fr-FR',o.day&&o.month&&!o.year&&D(s).getFullYear()!==new Date().getFullYear()?{...o,year:'numeric',weekday:undefined}:o);
 const rel=s=>{const g=gap(s,today());return g===0?'Aujourd’hui':g===1?'Hier':day(s,{weekday:'short',day:'numeric',month:'short'})};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const dur=m=>m<60?`${f(m)} min`:`${Math.floor(m/60)} h ${p2(Math.round(m%60))}`;
@@ -431,7 +431,7 @@ accueil(){
     <div class="row between"><div><h2>Poids actuel</h2>${cur()?`<span class="sub">Pesée : ${rel(cur().date).toLowerCase()}${{health:', Apple Santé',basicfit:', Basic-Fit'}[cur().src]||''}</span>`:''}</div><button class="btn" data-act="weigh">${ico('plus')}Peser</button></div>
     <div class="row between" style="align-items:flex-end"><div class="big">${f(o.c,1)}<small>kg</small></div>${o.lost!=null?`<span class="pill">${ico(o.lost>=0?'down':'up')}${sg(-o.lost)} kg depuis le départ</span>`:''}</div>
     ${o.pct!=null?`<div style="display:grid;gap:12px" class="push"><div style="position:relative">${bar('goal',o.pct,'weight')}${p.midWeight!=null?`<i class="mk" style="left:${mp}%"></i>`:''}</div>
-    <div class="ends"><span>Départ<b>${f(p.startWeight,1)} kg</b></span>${p.midWeight!=null?`<span style="position:absolute;left:${cl(mp,30,72)}%;transform:translateX(-50%)">Intermédiaire<b>${f(p.midWeight,1)} kg</b></span>`:''}<span>Final<b>${f(p.goalWeight,1)} kg</b></span></div></div>`:`<button class="btn" data-act="go" data-arg="reglages">Définir mes objectifs</button>`}`)
+    <div class="ends"><span>Départ<b>${f(p.startWeight,1)} kg</b>${p.startDate?`<small class="dim" style="font-weight:400">${day(p.startDate)}</small>`:""}</span>${p.midWeight!=null?`<span style="position:absolute;left:${cl(mp,30,72)}%;transform:translateX(-50%)">Intermédiaire<b>${f(p.midWeight,1)} kg</b></span>`:''}<span>Final<b>${f(p.goalWeight,1)} kg</b></span></div></div>`:`<button class="btn" data-act="go" data-arg="reglages">Définir mes objectifs</button>`}`)
   +card(3,'s5',`<h2>Jours actifs</h2><div class="row" style="align-items:flex-end"><span class="big" style="font-size:60px">${n}</span><span class="sub" style="padding-bottom:5px">sur les<br>28 derniers jours</span></div>
     <div class="week">${[...'LMMJVSD'].map(l=>`<span>${l}</span>`).join('')}${[...Array(28)].map((_,i)=>{const d=add(w0,i-21),a=d<=t&&active(d);return`<i class="${a?'on':''}${d===t?' now':''}${d>t?' fut':''}" title="${day(d)}${d>t?'':a?', actif':', repos'}">${a?ico('check'):''}</i>`}).join('')}</div>
     <p class="dim">Un jour compte avec une séance, un passage en salle, ou quand l’objectif de ${f(p.steps)} pas est atteint.</p>`)
