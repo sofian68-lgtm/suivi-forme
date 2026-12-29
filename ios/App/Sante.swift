@@ -17,9 +17,15 @@ final class Sante {
     let magasin = HKHealthStore()
 
     private struct Mesure { let id: HKQuantityTypeIdentifier; let unite: HKUnit; let nom: String }
+    /// Mesures qui s'additionnent : leur historique complet est lu jour par jour.
+    private static let cumulables: Set<HKQuantityTypeIdentifier> = [.stepCount, .activeEnergyBurned, .distanceWalkingRunning, .flightsClimbed, .appleExerciseTime, .appleStandTime]
     private let mesures: [Mesure] = {
         let bpm = HKUnit.count().unitDivided(by: .minute())
-        return [
+        var m = [
+            Mesure(id: .distanceWalkingRunning, unite: .meterUnit(with: .kilo), nom: "km"),
+            Mesure(id: .flightsClimbed, unite: .count(), nom: "count"),
+            Mesure(id: .appleExerciseTime, unite: .minute(), nom: "min"),
+            Mesure(id: .appleStandTime, unite: .minute(), nom: "min"),
             Mesure(id: .bodyMass, unite: .gramUnit(with: .kilo), nom: "kg"),
             Mesure(id: .height, unite: .meterUnit(with: .centi), nom: "cm"),
             Mesure(id: .stepCount, unite: .count(), nom: "count"),
@@ -33,13 +39,15 @@ final class Sante {
             Mesure(id: .walkingStepLength, unite: .meterUnit(with: .centi), nom: "cm"),
             Mesure(id: .walkingSpeed, unite: HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour()), nom: "km/hr"),
         ]
+        if #available(iOS 17.0, *) { m.append(Mesure(id: .timeInDaylight, unite: .minute(), nom: "min")) }
+        return m
     }()
     private static let distances: [HKQuantityTypeIdentifier] = [.distanceWalkingRunning, .distanceCycling, .distanceSwimming, .distanceDownhillSnowSports]
 
     private var aLire: Set<HKObjectType> {
         var s = Set<HKObjectType>(mesures.map { HKQuantityType($0.id) })
         Self.distances.forEach { s.insert(HKQuantityType($0)) }
-        s.insert(HKCategoryType(.sleepAnalysis)); s.insert(HKObjectType.workoutType())
+        s.insert(HKCategoryType(.sleepAnalysis)); s.insert(HKCategoryType(.appleStandHour)); s.insert(HKObjectType.workoutType())
         s.insert(HKCharacteristicType(.dateOfBirth))
         return s
     }
@@ -82,6 +90,8 @@ final class Sante {
         let marge = cal.date(byAdding: .day, value: -1, to: debut)!
         let t = DateFormatter(); t.locale = Locale(identifier: "en_US_POSIX"); t.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
         let j = DateFormatter(); j.locale = t.locale; j.dateFormat = "yyyy-MM-dd"
+        // première lecture : tout l'historique, y compris les années d'avant
+        let tout = jours >= 400
         let periode = HKQuery.predicateForSamples(withStart: marge, end: nil, options: [])
         var x = Data("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<HealthData locale=\"fr_FR\">\n".utf8)
         func ligne(_ s: String) { x.append(contentsOf: s.utf8); x.append(10) }
@@ -90,16 +100,26 @@ final class Sante {
             ligne(String(format: "<Me HKCharacteristicTypeIdentifierDateOfBirth=\"%04d-%02d-%02d\"/>", a, m, d))
         }
         for m in mesures {
-            let p = m.id == .height ? nil : periode
+            let lourde = m.id == .heartRate || Self.cumulables.contains(m.id)
+            let p = m.id == .height ? nil : tout && !lourde ? HKQuery.predicateForSamples(withStart: .distantPast, end: nil, options: []) : periode
+            if tout && Self.cumulables.contains(m.id) {
+                for (d, v) in try await parJour(m, avant: marge) {
+                    let q = j.string(from: d), z = String(t.string(from: d).suffix(5))
+                    ligne("<Record type=\"\(m.id.rawValue)\" sourceName=\"Historique\" unit=\"\(m.nom)\" startDate=\"\(q) 00:00:00 \(z)\" endDate=\"\(q) 23:59:59 \(z)\" value=\"\(v)\"/>")
+                }
+            }
             let L = try await echantillons(HKQuantityType(m.id), p, limite: m.id == .height ? 1 : HKObjectQueryNoLimit)
             for case let e as HKQuantitySample in L {
                 ligne("<Record type=\"\(m.id.rawValue)\" sourceName=\"\(source(e))\" unit=\"\(m.nom)\" startDate=\"\(t.string(from: e.startDate))\" endDate=\"\(t.string(from: e.endDate))\" value=\"\(e.quantity.doubleValue(for: m.unite))\"/>")
             }
         }
-        for case let e as HKCategorySample in try await echantillons(HKCategoryType(.sleepAnalysis), periode) {
+        for case let e as HKCategorySample in try await echantillons(HKCategoryType(.sleepAnalysis), tout ? nil : periode, croissant: true) {
             ligne("<Record type=\"HKCategoryTypeIdentifierSleepAnalysis\" sourceName=\"\(source(e))\" startDate=\"\(t.string(from: e.startDate))\" endDate=\"\(t.string(from: e.endDate))\" value=\"\(Self.phase(e.value))\"/>")
         }
-        for case let w as HKWorkout in try await echantillons(.workoutType(), HKQuery.predicateForSamples(withStart: debut, end: nil, options: .strictStartDate)) {
+        for case let e as HKCategorySample in try await echantillons(HKCategoryType(.appleStandHour), tout ? nil : periode, croissant: true) where e.value == HKCategoryValueAppleStandHour.stood.rawValue {
+            ligne("<Record type=\"HKCategoryTypeIdentifierAppleStandHour\" sourceName=\"\(source(e))\" startDate=\"\(t.string(from: e.startDate))\" endDate=\"\(t.string(from: e.endDate))\" value=\"HKCategoryValueAppleStandHourStood\"/>")
+        }
+        for case let w as HKWorkout in try await echantillons(.workoutType(), HKQuery.predicateForSamples(withStart: tout ? .distantPast : debut, end: nil, options: .strictStartDate)) {
             ligne("<Workout workoutActivityType=\"HKWorkoutActivityType\(Self.sport(w.workoutActivityType))\" duration=\"\(w.duration / 60)\" durationUnit=\"min\" sourceName=\"\(source(w))\" startDate=\"\(t.string(from: w.startDate))\" endDate=\"\(t.string(from: w.endDate))\">")
             if w.metadata?[HKMetadataKeyIndoorWorkout] as? Bool == true { ligne("<MetadataEntry key=\"HKIndoorWorkout\" value=\"1\"/>") }
             if let q = w.metadata?[HKMetadataKeyAverageMETs] as? HKQuantity { ligne("<MetadataEntry key=\"HKAverageMETs\" value=\"\(q.doubleValue(for: HKUnit(from: "kcal/(kg*hr)"))) kcal/hr·kg\"/>") }
@@ -115,12 +135,28 @@ final class Sante {
             ligne("</Workout>")
         }
         ligne("</HealthData>")
-        return Lecture(xml: x, depuis: j.string(from: debut))
+        return Lecture(xml: x, depuis: tout ? "2000-01-01" : j.string(from: debut))
     }
 
-    private func echantillons(_ type: HKSampleType, _ p: NSPredicate?, limite: Int = HKObjectQueryNoLimit) async throws -> [HKSample] {
+    /// Totaux par jour calculés par Santé, qui retire elle-même les doublons entre montre et iPhone.
+    private func parJour(_ m: Mesure, avant: Date) async throws -> [(Date, Double)] {
         try await withCheckedThrowingContinuation { c in
-            let tri = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: p != nil)]
+            let q = HKStatisticsCollectionQuery(quantityType: HKQuantityType(m.id), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: .distantPast, end: avant, options: .strictEndDate),
+                                                options: .cumulativeSum, anchorDate: Calendar.current.startOfDay(for: avant), intervalComponents: DateComponents(day: 1))
+            q.initialResultsHandler = { _, r, e in
+                if let e, (e as? HKError)?.code == .errorDatabaseInaccessible { return c.resume(throwing: e) }
+                c.resume(returning: (r?.statistics() ?? []).compactMap { s in
+                    guard s.startDate < avant, let v = s.sumQuantity()?.doubleValue(for: m.unite), v > 0 else { return nil }
+                    return (s.startDate, v)
+                })
+            }
+            magasin.execute(q)
+        }
+    }
+
+    private func echantillons(_ type: HKSampleType, _ p: NSPredicate?, limite: Int = HKObjectQueryNoLimit, croissant: Bool = false) async throws -> [HKSample] {
+        try await withCheckedThrowingContinuation { c in
+            let tri = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: croissant || p != nil)]
             magasin.execute(HKSampleQuery(sampleType: type, predicate: p, limit: limite, sortDescriptors: tri) { _, r, e in
                 if let e { // refusé ou jamais demandé : on continue sans ce type
                     if (e as? HKError)?.code == .errorDatabaseInaccessible { c.resume(throwing: e) } else { c.resume(returning: []) }
