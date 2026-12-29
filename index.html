@@ -542,7 +542,7 @@ function norm(o){
   const p=o.profile&&typeof o.profile==='object'?o.profile:{};
   for(const[k,,,a,b]of PROFILE)n.profile[k]=num(p[k],a,b);
   for(const[k,,,a,b]of GOALS)n.profile[k]=num(p[k],a,b)??DEF[k];
-  n.profile.startDate=date(p.startDate);n.profile.demo=p.demo===true;
+  n.profile.startDate=date(p.startDate);n.profile.demo=p.demo===true;if(p.fixe===true)n.profile.fixe=true;
   const seen=new Map();
   for(const x of arr('weights')){const kg=num(x.kg,20,400),b=base(x);if(kg&&b.date)seen.set(b.date,{...b,kg})}
   n.weights=[...seen.values()].sort((a,b)=>a.date<b.date?-1:1);
@@ -936,7 +936,7 @@ function welcome(){const d=$('dialog');if(d.open)d.close();const x=([k,l,u,ph])=
     if(h==null)return no('h','Indiquez votre taille en centimètres, par exemple 175.');if(kg==null)return no('kg','Indiquez votre poids en kilos.');
     if(raw('goal').trim()&&g==null)return no('goal','Indiquez un poids en kilos, ou laissez vide.');if(g!=null&&g/(h/100)**2<18.5)return no('goal',`Pour votre taille, visez au moins ${f(Math.ceil(18.5*(h/100)**2))} kg. En dessous, parlez-en à un médecin.`);
     if(raw('age').trim()&&age==null)return no('age','Indiquez un âge entre 15 et 110 ans, ou laissez vide.');if(raw('kcal').trim()&&kc==null)return no('kcal','Indiquez entre 1 000 et 6 000 kcal, ou laissez vide.');
-    d.close();Object.assign(S.profile,{height:h,startWeight:kg,startDate:today(),...(g!=null?{goalWeight:g}:{}),...(age!=null?{age:Math.round(age)}:{}),...(kc!=null?{kcal:Math.round(kc)}:{})});put('weights',{date:today(),kg});touch();go('accueil');render(true);toast('C’est prêt. Notez votre premier repas quand vous voulez.');autoSante()};
+    d.close();Object.assign(S.profile,{height:h,startWeight:kg,startDate:today(),fixe:true,...(g!=null?{goalWeight:g}:{}),...(age!=null?{age:Math.round(age)}:{}),...(kc!=null?{kcal:Math.round(kc)}:{})});put('weights',{date:today(),kg});touch();go('accueil');render(true);toast('C’est prêt. Notez votre premier repas quand vous voulez.');autoSante()};
   d.showModal()}
 const inviteCard=n=>LINK?card(n,'s6',`<h2>${ico('user')}Inviter des amis</h2><p class="sub">Chacun remplit ses propres données, sur son téléphone. Vos amis ne voient pas les vôtres, et vous ne voyez pas les leurs.</p><p class="lk">${esc(LINK)}</p><div class="row push"><button class="btn p grow" data-act="invite">${ico('up')}Partager le lien</button><button class="btn grow" data-act="copylink">Copier</button></div>`):'';
 
@@ -1347,7 +1347,7 @@ function progres(kg){
 
 const perte=()=>{const p=S.profile,o=wstat(),g=p.goalWeight,st=p.startWeight;return o.lost!=null&&(g==null||st==null||g<=st)?o.lost:0};
 const riche=()=>{const o=wstat();return o.c!=null&&perte()>=.5&&!(o.bmi!=null&&o.bmi<18.5)};
-V.progression=()=>resume(1);
+V.progression=()=>{const s=startPt();return resume(1)+`<div class="liens"><button class="lien" data-act="depart"><span>Corriger mon départ<small>${s?`${kgf(s.y)}, ${day(s.d,{month:'long',year:'numeric'})}`:'À indiquer'}</small></span>${ico('right')}</button></div>`};
 /* la courbe réelle des pesées, du départ à aujourd’hui */
 function trace(W,H,id){
   const s=startPt(),c=cur();if(!s||!c||gap(s.d,c.date)<1)return'';const P=[{d:s.d,y:s.y},...S.weights.filter(w=>w.date>s.d).map(w=>({d:w.date,y:w.kg}))],n=gap(s.d,c.date),lo=Math.min(...P.map(x=>x.y)),hi=Math.max(...P.map(x=>x.y)),X=d=>8+gap(s.d,d)/n*(W-22),Y=y=>12+(hi-y)/Math.max(.5,hi-lo)*(H-26);
@@ -1785,6 +1785,14 @@ function readBF(o){const B=new Map(),W=new Map(),days={},t=today(),d0=s=>typeof 
   for(const s of o.stats){const d=d0(s?.day);if(!d)continue;if(s.gymVisits>0)days[d]={gym:Math.min(20,Math.round(+s.gymVisits)||1)};const kg=num(s.weight,20,400);if(kg&&!W.has(d))W.set(d,+kg.toFixed(1))}
   return{src:'basicfit',weights:[...W].map(([date,kg])=>({date,kg})),body:[...B].map(([date,b])=>({date,...b})),days,workouts:[],profile:prof,ignored:o.workouts?.items?.length||0}}
 
+/* départ déduit : la pesée la plus haute des 400 derniers jours, jamais celle qu’un an de recul ferait disparaître */
+function departAuto(){const p=S.profile;if(p.fixe||S.demo||p.startWeight==null||!p.startDate)return false;if(!S.weights.some(w=>w.date===p.startDate&&w.kg===p.startWeight&&w.src))return false;
+  const m=S.weights.filter(w=>w.date<p.startDate&&w.date>=add(today(),-400)&&w.kg>=p.startWeight+.5).reduce((a,w)=>w.kg>(a?.kg||0)?w:a,null);if(!m||(p.goalWeight!=null&&p.goalWeight>p.startWeight))return false;p.startWeight=m.kg;p.startDate=m.date;return true}
+function departSheet(){const p=S.profile,d=$('dialog'),s=startPt();
+  d.innerHTML=`<form><h2>Votre départ</h2><p>Votre poids au tout début, et le mois où c’était. Vos kilos perdus sont comptés à partir de là.</p><div class="f" style="--w:130px"><label class="fl">Poids de départ (kg)<input class="in num" id="dp-kg" inputmode="decimal" autocomplete="off" value="${s?f(s.y,1).replace(',0',''):''}"></label><label class="fl">Mois<input class="in" type="month" id="dp-m" max="${today().slice(0,7)}" value="${s?s.d.slice(0,7):''}"></label></div><p class="warn" id="dp-e" role="alert" hidden></p><div class="row" style="margin-top:20px"><button type="button" class="btn" data-x>Annuler</button><button class="btn p">Enregistrer</button></div></form>`;
+  $('[data-x]',d).onclick=()=>d.close();$('form',d).onsubmit=e=>{e.preventDefault();const kg=num($('#dp-kg').value,30,350),m=$('#dp-m').value.trim(),er=t=>{const x=$('#dp-e');x.textContent=t;x.hidden=false};if(kg==null)return er('Écrivez un poids en kilos, par exemple 95.');if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||m>today().slice(0,7))return er('Choisissez un mois déjà passé, par exemple 2025-12.');
+    const W=S.weights.filter(w=>w.date.startsWith(m)),q=W.find(w=>Math.abs(w.kg-kg)<=1);let dt=q?.date;if(!dt)for(let i=1;i<=28&&!dt;i++){const x=`${m}-${p2(i)}`;if(!W.some(w=>w.date===x))dt=x}dt??=m+'-01';if(dt>today())dt=today();
+    d.close();mutate(`Départ : ${kgf(kg)}, ${day(dt,{month:'long',year:'numeric'})}.`,()=>{Object.assign(S.profile,{startWeight:kg,startDate:dt,fixe:true})})};d.showModal()}
 /* — Fusion : relancer un import ne crée jamais de doublon, une saisie manuelle n’est jamais écrasée — */
 function mergeHealth(r,via){
   if(S.demo){clearDemo();cancel()}const src=r.src||'health',pre=src==='health'?'hk-w-':'hk-bf-w-',skip=new Set(S.hkSkip),p0=S.profile,auto=p0.startWeight==null||S.weights.some(w=>w.date===p0.startDate&&w.kg===p0.startWeight),n={w:0,d:0,s:0,b:0,bf:src!=='health'};
@@ -1796,10 +1804,10 @@ function mergeHealth(r,via){
     if(i>=0){if(S.workouts[i].src==='health'&&JSON.stringify(S.workouts[i])!==JSON.stringify(w)){S.workouts[i]=w;n.s++}continue}
     if(S.workouts.some(y=>y.src!=='health'&&!y.id.startsWith('hk-')&&y.date===w.date&&y.type===w.type&&Math.abs(y.min-w.min)<=Math.max(5,w.min*.15)))continue;S.workouts.push(w);n.s++}
   const p=S.profile;for(const k of['height','age'])if(p[k]==null&&r.profile[k])p[k]=r.profile[k];
-  /* départ déduit des pesées : première des douze derniers mois ; l’historique du club peut le faire remonter, un départ saisi à la main ne bouge pas */
-  const w0=n.bf?S.weights.find(w=>w.src==='basicfit'):S.weights.find(w=>gap(w.date,today())<=365)||S.weights.at(-1);
-  if(w0&&(p.startWeight==null||(n.bf&&auto&&w0.date<p.startDate))){p.startWeight=w0.kg;p.startDate=w0.date}
-  if(r.pays)S.pays={...S.pays,...r.pays};if(!n.bf)S.sync={at:Date.now(),via};return n}
+  /* départ déduit des pesées : la plus haute des 400 derniers jours ; l’historique du club peut le faire remonter, un départ saisi à la main ne bouge pas */
+  const w0=n.bf?S.weights.find(w=>w.src==='basicfit'):S.weights.filter(w=>gap(w.date,today())<=400).reduce((a,w)=>!a||w.kg>a.kg?w:a,null)||S.weights.at(-1);
+  if(w0&&(p.startWeight==null||(n.bf&&auto&&!p.fixe&&w0.date<p.startDate))){p.startWeight=w0.kg;p.startDate=w0.date}
+  departAuto();if(r.pays)S.pays={...S.pays,...r.pays};if(!n.bf)S.sync={at:Date.now(),via};return n}
 const plur=(n,a,b=a+'s')=>`${f(n)} ${n>1?b:a}`;
 const recap=n=>n.bf?(n.w+n.d+n.b?`Basic-Fit : ${[n.w&&plur(n.w,'pesée'),n.b&&plur(n.b,'bilan'),n.d&&plur(n.d,'passage')].filter(Boolean).join(', ')} à jour.`:'Basic-Fit : tout était déjà à jour.'):n.w+n.d+n.s?`Apple Santé : ${[n.w&&plur(n.w,'pesée'),n.d&&plur(n.d,'jour'),n.s&&plur(n.s,'séance')].filter(Boolean).join(', ')} à jour.`:'Apple Santé : tout était déjà à jour.';
 const vide=r=>!r.weights.length&&!Object.keys(r.days).length&&!r.workouts.length;
@@ -1852,7 +1860,7 @@ const A={
   chg(){ui.more.chg=!ui.more.chg;const o=ui.more.chg,b=$('#chg').nextElementSibling;$$('#chg>li').forEach((e,i)=>e.hidden=i>1&&!o);b.textContent=o?'Voir moins':'Voir +';b.setAttribute('aria-expanded',o)},
   per(p){ui.per=p;ui.more={};try{history.replaceState(history.state,'','#retro='+(p||'tout'))}catch(e){}render();$(`[data-act=per][data-arg="${p}"]`)?.focus({preventScroll:true})},
   rjour(d){ui.rj=d;const m=d.slice(0,7);if(ui.per!==m)A.per(m);else render();if(ui.rj)$('#rcal')?.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$(`.cal [data-arg="${d}"]`)?.focus({preventScroll:true})},
-  pays:c=>ouvre('pays',c),go,ouvre,nuit:d=>ouvre('nuit',d),eat,page:pageA,tampon,vif(a){ui.vif=!!a;render()},eq(a){ui.eq=a;ui.more.eq=false;$('[data-part=eq]').innerHTML=eqPart()},more(k){ui.more[k]=!ui.more[k];const e=$('#eq-'+k),b=e.nextElementSibling;e.classList.toggle('cut',!ui.more[k]);b.textContent=ui.more[k]?'Voir moins':'Voir +';b.setAttribute('aria-expanded',!!ui.more[k]);if(!ui.more[k])e.scrollIntoView({block:'nearest'})},ajout(){go('sport');ui.man=true;render();$('#man').scrollIntoView({block:'center'})},theme(){S.theme=S.theme==='dark'?'light':'dark';save();render()},
+  depart:departSheet,pays:c=>ouvre('pays',c),go,ouvre,nuit:d=>ouvre('nuit',d),eat,page:pageA,tampon,vif(a){ui.vif=!!a;render()},eq(a){ui.eq=a;ui.more.eq=false;$('[data-part=eq]').innerHTML=eqPart()},more(k){ui.more[k]=!ui.more[k];const e=$('#eq-'+k),b=e.nextElementSibling;e.classList.toggle('cut',!ui.more[k]);b.textContent=ui.more[k]?'Voir moins':'Voir +';b.setAttribute('aria-expanded',!!ui.more[k]);if(!ui.more[k])e.scrollIntoView({block:'nearest'})},ajout(){go('sport');ui.man=true;render();$('#man').scrollIntoView({block:'center'})},theme(){S.theme=S.theme==='dark'?'light':'dark';save();render()},
   fc(a){const[k,d]=a.split(':'),st={s:1,p:1000,k:100}[k],mx={s:4,p:5000,k:400}[k];ui.fc[k]=cl(ui.fc[k]+d*st,0,mx);render()},fh(a){ui.fc.h=+a;render()},fcgo(){go('poids');$('#prev')?.closest('.card').scrollIntoView({block:'start'})},
   range(a){ui.range=a==='s'?a:+a;render();$$('.chart[data-c=weight]').forEach(e=>draw(e,true))},
   day(a){const n=+a;ui.day=n?add(selDay(),n):null;if(ui.day>=today())ui.day=null;if(ui.edit?.kind==='meals')cancel();render()},
@@ -1910,7 +1918,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;t.removeAttri
   else if(d.row){const[i,k]=d.row.split(':');ui.rows[i][k]=t.value}
   else if(d.day){const k=d.day;if(k==='note')setDay(selDay(),k,t.value);else{const v=num(t.value,...HEALTH[k]);if(v==null&&t.value.trim()){t.setAttribute('aria-invalid','true');return}setDay(selDay(),k,v)}refresh()}
   else if(d.prof){const k=d.prof,p=S.profile;if(k==='startDate'){p[k]=t.value&&t.value<=today()?t.value:null}else{const q=[...PROFILE,...GOALS].find(x=>x[0]===k),v=num(t.value,q[3],q[4]);if(v==null&&(t.value.trim()||k in DEF)){t.setAttribute('aria-invalid','true');return}p[k]=v}
-    p.demo=false;touch();refresh()}});
+    if(k==='startWeight'||k==='startDate')p.fixe=true;p.demo=false;touch();refresh()}});
 /* « change » ne redessine que le verre d’eau, dont l’objectif s’édite sur place */
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='hkfile'){const x=t.files[0];t.value='';if(x)healthFile(x)}else if(t.id==='file'){const x=t.files[0];t.value='';if(x)importJson(x)}else if(ui.tab==='nutrition'&&t.id==='p-water')setTimeout(render,250);else if(t.dataset.prof&&t.getAttribute('aria-invalid')){const q=[...PROFILE,...GOALS].find(x=>x[0]===t.dataset.prof);if(q)toast(`${q[1]} : valeur attendue entre ${f(q[3])} et ${f(q[4])} ${q[2]}.`)}});
 document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.card');if(c&&e.pointerType==='mouse'){const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}
@@ -1941,7 +1949,7 @@ function boot(d){
   /* la démo intacte est recalée sur la date du jour */
   const inv=location.hash==='#bienvenue'||(solo()&&!S&&!window.suiviDemo);if(inv&&(!S||(S.demo&&!S.touched)))S={...blank(),theme:S?.theme||'dark'};
   if(!S||(S.demo&&!S.touched&&S.seed!==today()))S=demo(S?.theme);
-  quiet=true;save();quiet=false;
+  departAuto();quiet=true;save();quiet=false;
   if(d&&d.ui)for(const k of['draft','rows','items','wtype','ctype','slot','day','tab','edit','range'])if(d.ui[k]!==undefined)ui[k]=d.ui[k];
   const h=location.hash.slice(1);if(h.startsWith('nuit=')&&jourOk(h.slice(5))){ui.nuit=h.slice(5);ui.tab='nuit'}else if(/^pays=[A-Z]{2}$/.test(h)){ui.pays=h.slice(5);ui.tab='pays'}else if(h.startsWith('retro=')&&perOk(h.slice(6).replace('tout',''))){ui.per=h.slice(6).replace('tout','');ui.tab='retro'}else if(aVue(h)&&h!=='seance'&&h!=='nuit')ui.tab=h;else if(h.startsWith('seance=')&&S.workouts.some(w=>w.id===h.slice(7))){ui.sel=h.slice(7);ui.tab='seance';ui.from='sport'}
   render(true);if(casse)ask('Vos données n’ont pas pu être lues','Elles semblent abîmées. Rien n’est effacé : une copie est gardée sur cet appareil. Exportez-la, puis réimportez votre dernière sauvegarde depuis Réglages.','Exporter la copie',()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([casse],{type:'application/json'}));l.download='suivi-forme-copie.json';document.body.append(l);l.click();l.remove()});else if(!hashJob()&&inv&&isEmpty())welcome();else autoSante();setTimeout(completer,2500);document.fonts?.ready.then(thumbs);
