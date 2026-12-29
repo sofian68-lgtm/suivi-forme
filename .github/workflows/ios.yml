@@ -1,7 +1,7 @@
 name: Application iPhone
 on:
   push:
-    branches: [main, application-ios]
+    branches: [main, application-ios, application-ios-essai]
     paths: [ios/**, index.html, .github/workflows/ios.yml]
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   app:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     defaults: {run: {working-directory: ios}}
     steps:
@@ -47,7 +47,7 @@ jobs:
           done
           exit $E
       - name: Déposer les captures d'essai
-        if: always() && github.ref_name == 'application-ios'
+        if: always() && github.ref_name != 'main'
         run: |
           cd /tmp/captures && for f in *.png; do sips -Z 1400 "$f" >/dev/null || true; done
           git init -q -b essais-ios && git add -A && git -c user.name=essais -c user.email=essais@users.noreply.github.com commit -qm "Captures d'essai" 
