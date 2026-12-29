@@ -21,4 +21,5 @@ assert n >= 6, n
 s = s.replace(lien[0], '<style>' + sortie + '</style>')
 s = re.sub(r'<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>', '', s)
 (web / 'index.html').write_text(s)
+shutil.copy(ici.parent / 'lieux.json', web / 'lieux.json')
 print(n, 'polices', len(s), 'octets')
