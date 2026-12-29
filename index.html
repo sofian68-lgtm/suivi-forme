@@ -6,6 +6,7 @@
 <title>Suivi poids et forme</title><meta name="description" content="Suivi simple du poids, des repas et du sport. Gratuit, sans compte : vos données restent sur votre appareil."><meta property="og:title" content="Suivi poids et forme"><meta property="og:description" content="Suivi simple du poids, des repas et du sport. Gratuit, sans compte.">
 <meta name="claude:search" content="Application de suivi en français : poids, mensurations, repas (OMAD ou plusieurs repas) avec calcul automatique des calories, macros, vitamines et minéraux par aliment, hydratation, séances de sport, sommeil et minuteur de repos. Importe Apple Santé et Apple Watch (export.zip ou raccourci iOS) et Basic-Fit (JSON). On y saisit ses données chaque jour et on suit ses objectifs avec des anneaux et des courbes. Une ambiance par section : carte du parcours, ticket de caisse des repas, plan coté des séances, tableau d’aéroport, passeport à tamponner, ciel étoilé du sommeil. Tracker de perte de poids, journal nutrition, fitness.">
 <meta name="theme-color" content="#1b4a75">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icones/180.png"><link rel="icon" type="image/png" href="icones/192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Suivi Forme"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Barlow+Semi+Condensed:wght@600;700;800&family=Inter:wght@400..700&display=swap">
 <style>
 :root{color-scheme:dark;
@@ -412,6 +413,7 @@ h2{font-size:20px;font-weight:700}h2>svg.i{display:none}
 .duel span{white-space:nowrap}@media(max-width:389px){.duel>div{padding:13px 12px}.duel span{font-size:13px;gap:6px}.duel i{width:14px}}@media(max-width:340px){.duel span{font-size:12px}.duel em{font-size:13px;letter-spacing:-.02em}}
 @media(min-width:375px) and (max-width:389px){.bd .fp i{width:14.2px}}
 @media(max-width:374px){.bp~b{font-size:14.5px;white-space:nowrap;letter-spacing:-.02em}}
+.deja{width:100%;margin-top:10px}.deja+.dim{margin-top:8px}
 </style>
 </head>
 <body>
@@ -502,10 +504,11 @@ const BODY=[['fat','Masse grasse','%',2,70],['muscle','Masse musculaire','kg',10
 const DEF={kcal:1900,water:2000,steps:8000,protein:130,sleep:8};
 
 /* ───────── État et sauvegarde ───────── */
-let S,storageOk=true,quiet=false;
+let S,storageOk=true,quiet=false,tsv;
+const natif=window.webkit?.messageHandlers?.suivi||null,dis=(t,o)=>natif.postMessage({t,...o});
 const ui={tab:'accueil',range:'s',day:null,draft:{},rows:[{}],items:[],rep:null,res:null,busy:false,wtype:'cardio',ctype:CARDIO[0],slot:SLOTS[1],edit:null,allW:false,hk:'export',hkRange:0,prev:{},last:today()};
 const blank=()=>({app:'suivi-forme',v:1,demo:false,touched:false,seed:null,theme:'dark',mealMode:'omad',sync:null,hkSkip:[],profile:{height:null,age:null,startWeight:null,startDate:null,midWeight:null,goalWeight:null,...DEF,demo:false},weights:[],measures:[],body:[],meals:[],workouts:[],days:{}});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false;if(!quiet)toast('Non sauvegardé.')}document.documentElement.classList.toggle('plein',!storageOk);$('#toasts .undo')?.remove()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true;if(natif&&!quiet&&!S.demo){clearTimeout(tsv);tsv=setTimeout(()=>dis('garde',{d:JSON.stringify(S)}),250)}}catch(e){storageOk=false;if(!quiet)toast('Non sauvegardé.')}document.documentElement.classList.toggle('plein',!storageOk);$('#toasts .undo')?.remove()}
 function touch(){S.touched=true;save()}
 
 /* Tout ce qui vient du disque ou d’un import passe par ici */
@@ -654,7 +657,7 @@ reglages(){
   return healthCard(0)+card(1,'s6',`<h2>${ico('user')}Profil</h2><div class="f" style="--w:min(150px,calc(50% - 6px))">${PROFILE.filter(x=>x[0]!=='midWeight'||p.midWeight!=null).map(fld).join('')}<label class="fl">Date de départ<input class="in num" type="date" id="p-startDate" data-prof="startDate" max="${today()}" value="${p.startDate||''}"></label></div><div data-part="pwarn">${parts.pwarn()}</div>`)
   +card(2,'s6',`<h2>${ico('target')}Objectifs quotidiens</h2><div class="f" style="--w:min(150px,calc(50% - 6px))">${GOALS.map(fld).join('')}</div><div class="fl"><span>Rythme des repas</span>${seg('mode',[['omad','OMAD'],['multi','Plusieurs repas']],S.mealMode,'Rythme des repas','full')}</div><p class="dim push">Chaque modification est enregistrée automatiquement.</p>`)
   +inviteCard(3)
-  +card(3,'s6',`<h2>${ico('db')}Sauvegarde</h2><p class="sub">Vos données restent dans ce navigateur, sur cet appareil. Exportez-les régulièrement : vider les données du navigateur les efface.</p><div class="stats t3">${[['Pesées',S.weights.length],['Repas',S.meals.length],['Séances',S.workouts.length]].map(a=>`<div class="st"><span class="dim">${a[0]}</span><b>${f(a[1])}</b></div>`).join('')}</div><div class="row push"><button class="btn p grow" data-act="export">${ico('download')}Exporter en JSON</button><button class="btn grow" data-act="import">${ico('upload')}Importer un JSON</button><button class="btn bad grow" data-act="wipe">${ico('trash')}Tout effacer</button></div>`)}
+  +card(3,'s6',`<h2>${ico('db')}Sauvegarde</h2><p class="sub">${natif?'Vos données restent sur cet iPhone. Une copie de secours est gardée dans l’app Fichiers, dossier Suivi Forme. Supprimer l’app efface tout : exportez avant.':'Vos données restent dans ce navigateur, sur cet appareil. Exportez-les régulièrement : vider les données du navigateur les efface.'}</p><div class="stats t3">${[['Pesées',S.weights.length],['Repas',S.meals.length],['Séances',S.workouts.length]].map(a=>`<div class="st"><span class="dim">${a[0]}</span><b>${f(a[1])}</b></div>`).join('')}</div><div class="row push"><button class="btn p grow" data-act="export">${ico('download')}Exporter en JSON</button><button class="btn grow" data-act="import">${ico('upload')}Importer un JSON</button><button class="btn bad grow" data-act="wipe">${ico('trash')}Tout effacer</button></div>`)}
 });
 /* comme l’écran de la balance : graisse + muscle (eau comprise) + os = 100 % du poids */
 function bodySplit(){const b=[...S.body].reverse().find(x=>x.fat&&x.bone&&S.weights.some(w=>w.date===x.date));if(!b)return'';const os=b.bone/S.weights.find(w=>w.date===b.date).kg*100,P=[['Graisse',b.fat,'kcal'],['Muscle, eau comprise',100-b.fat-os,'move'],['Os',os,'weight']];
@@ -899,14 +902,14 @@ function seanceView(court){
   +`<div class="row between" style="grid-column:1/-1"><button class="btn" data-act="seance" data-arg="${L[ix+1]?.id||''}" ${L[ix+1]?'':'disabled'}>${ico('left')}Précédente</button><button class="btn" data-act="seance" data-arg="${L[ix-1]?.id||''}" ${L[ix-1]?'':'disabled'}>Suivante${ico('right')}</button></div><div class="row" style="grid-column:1/-1"><button class="btn grow" data-act="sedit">${ico('pencil')}Modifier</button><button class="btn bad grow" data-act="sdel">${ico('trash')}Supprimer</button></div>`}
 
 /* ───────── Invitation ───────── */
-const LINK=/^https?:/.test(location.protocol)&&!window.claude?location.href.split('#')[0]+'#bienvenue':null;
+const LINK=natif?'https://sofian68-lgtm.github.io/suivi-forme/#bienvenue':/^https?:/.test(location.protocol)&&!window.claude?location.href.split('#')[0]+'#bienvenue':null;
 const isEmpty=()=>!S.demo&&!S.weights.length&&!S.meals.length&&!S.workouts.length&&!S.body.length&&!Object.keys(S.days).length&&S.profile.height==null;
-const solo=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-function invite(){const d={title:'Suivi poids et forme',text:'Un suivi simple du poids, des repas et du sport. Gratuit, sans compte, et vos données restent sur votre téléphone.',url:LINK};if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')copyLink()});else copyLink()}
-function copyLink(){const no=()=>toast('Copie impossible : appuyez longuement sur le lien affiché.');try{navigator.clipboard.writeText(LINK).then(()=>toast('Lien copié. Collez-le dans un message.'),no)}catch(e){no()}}
+const solo=()=>!!natif||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function invite(){const d={title:'Suivi poids et forme',text:'Un suivi simple du poids, des repas et du sport. Gratuit, sans compte, et vos données restent sur votre téléphone.',url:LINK};if(natif)dis('partage',{texte:d.text+' '+d.url});else if(navigator.share)navigator.share(d).catch(e=>{if(e.name!=='AbortError')copyLink()});else copyLink()}
+function copyLink(){if(natif){dis('copie',{texte:LINK});return toast('Lien copié. Collez-le dans un message.')}const no=()=>toast('Copie impossible : appuyez longuement sur le lien affiché.');try{navigator.clipboard.writeText(LINK).then(()=>toast('Lien copié. Collez-le dans un message.'),no)}catch(e){no()}}
 function welcome(){const d=$('dialog');if(d.open)d.close();const x=([k,l,u,ph])=>`<label class="fl">${l}<span class="u"><input class="in num" id="w-${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}"><span>${u}</span></span></label>`;
-  d.innerHTML=`<form novalidate><h2>Bienvenue</h2><p>Notez vos repas en une phrase, suivez votre poids et vos séances. Tout reste sur votre appareil : personne d’autre ne voit vos données.</p>${!solo()&&/iPhone|iPad/.test(navigator.userAgent)?`<p class="note">${ico('upload')}<span><b>À faire d’abord.</b> Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis cette icône et répondez là-bas : vos données y seront mieux gardées.</span></p>`:''}<div class="f" style="--w:calc(50% - 6px)">${[['h','Taille','cm','175'],['kg','Poids actuel','kg','80'],['goal','Poids visé','kg','facultatif'],['age','Âge','ans','facultatif'],['kcal','Calories par jour','kcal',String(DEF.kcal)]].map(x).join('')}</div><p class="dim" style="margin:12px 0 18px">Les ${f(DEF.kcal)} kcal sont un simple point de départ : le bon chiffre dépend de vous. Tout se modifie dans Réglages.</p><div class="row"><button type="button" class="btn" data-x>Plus tard</button><button class="btn p">Commencer</button></div></form>`;
-  $('[data-x]',d).onclick=()=>{d.close();go('accueil')};
+  d.innerHTML=`<form novalidate><h2>Bienvenue</h2><p>Notez vos repas en une phrase, suivez votre poids et vos séances. Tout reste sur votre appareil : personne d’autre ne voit vos données.</p>${!solo()&&/iPhone|iPad/.test(navigator.userAgent)?`<p class="note">${ico('upload')}<span><b>À faire d’abord.</b> Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis cette icône et répondez là-bas : vos données y seront mieux gardées.</span></p>`:''}<div class="f" style="--w:calc(50% - 6px)">${[['h','Taille','cm','175'],['kg','Poids actuel','kg','80'],['goal','Poids visé','kg','facultatif'],['age','Âge','ans','facultatif'],['kcal','Calories par jour','kcal',String(DEF.kcal)]].map(x).join('')}</div><p class="dim" style="margin:12px 0 18px">Les ${f(DEF.kcal)} kcal sont un simple point de départ : le bon chiffre dépend de vous. Tout se modifie dans Réglages.</p><div class="row"><button type="button" class="btn" data-x>Plus tard</button><button class="btn p">Commencer</button></div>${solo()?`<button type="button" class="btn deja" data-r>${ico('upload')}J’ai déjà une sauvegarde</button><p class="dim">Sur l’ancien site : Réglages, Sauvegarde, Exporter. Choisissez ensuite ce fichier ici.</p>`:''}</form>`;
+  $('[data-x]',d).onclick=()=>{d.close();go('accueil')};const dj=$('[data-r]',d);if(dj)dj.onclick=()=>{d.close();go('accueil');$('#file').click()};
   $('form',d).onsubmit=e=>{e.preventDefault();const raw=k=>$('#w-'+k).value,h=num(raw('h'),100,230),kg=num(raw('kg'),30,350),g=num(raw('goal'),30,350),age=num(raw('age'),15,110),kc=num(raw('kcal'),1000,6000),no=(k,m)=>{const i=$('#w-'+k);i.setAttribute('aria-invalid','true');i.focus();let p=$('.err',d);if(!p){p=document.createElement('p');p.className='err';p.setAttribute('role','alert');$('.row',d).before(p)}p.textContent=m};
     $$('input',d).forEach(i=>i.removeAttribute('aria-invalid'));
     if(h==null)return no('h','Indiquez votre taille en centimètres, par exemple 175.');if(kg==null)return no('kg','Indiquez votre poids en kilos.');
@@ -1415,19 +1418,19 @@ function clearDemo(){for(const k of['weights','measures','body','meals','workout
 
 /* Export : capacité « downloads » si la page est hébergée sur claude.ai, lien classique sinon */
 let dl=null;
-async function exportJson(){const data=JSON.stringify(S,null,2),name=`suivi-forme-${today()}.json`;
+async function exportJson(){const data=JSON.stringify(S,null,2),name=`suivi-forme-${today()}.json`;if(natif)return dis('fichier',{nom:name,d:data});
   if(window.claude?.use){try{if(dl){await dl.save({filename:name,data});toast('Export prêt.');return}}catch(e){if(/declin|cancel|reject|denied/i.test((e?.code||'')+(e?.message||''))){toast('Export annulé.');return}}
     const d=$('dialog');d.innerHTML='<h2>Exporter en JSON</h2><p>Le téléchargement n’est pas disponible ici. Copiez ce texte dans un fichier .json.</p><textarea class="in" readonly aria-label="Données JSON"></textarea><div class="row"><button class="btn">Fermer</button><button class="btn p">Copier</button></div>';const t=$('textarea',d),[a,b]=$$('button',d);t.value=data;a.onclick=()=>d.close();b.onclick=async()=>{try{await navigator.clipboard.writeText(data);b.textContent='Copié'}catch(e){t.select();b.textContent='Sélectionné'}};d.showModal();return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Export téléchargé.')}
 async function importJson(file){let n;try{const o=JSON.parse(await file.text());if(isBF(o))return healthFile(file);if(!o||typeof o!=='object'||!['weights','meals','workouts','profile'].some(k=>o[k]&&typeof o[k]==='object'))throw 0;n=norm(o)}catch(e){toast('Ce fichier n’est pas une sauvegarde valide.');return}
   ask('Importer cette sauvegarde ?',`Elle contient ${plur(n.weights.length,'pesée')}, ${f(n.meals.length)} repas et ${plur(n.workouts.length,'séance')}. Vos données actuelles seront remplacées.`,'Remplacer',()=>mutate('Sauvegarde importée.',()=>{S=n;cancel()}))}
 
-const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(e){const d=$('dialog');d.innerHTML='<h2>À copier</h2><p>Sélectionnez ce texte puis copiez-le.</p><textarea class="in" readonly aria-label="Texte à copier"></textarea><div class="row"><button class="btn p">Fermer</button></div>';$('textarea',d).value=t;$('button',d).onclick=()=>d.close();d.showModal();$('textarea',d).select()}};
+const copy=async(t,m)=>{if(natif){dis('copie',{texte:t});return toast(m)}try{await navigator.clipboard.writeText(t);toast(m)}catch(e){const d=$('dialog');d.innerHTML='<h2>À copier</h2><p>Sélectionnez ce texte puis copiez-le.</p><textarea class="in" readonly aria-label="Texte à copier"></textarea><div class="row"><button class="btn p">Fermer</button></div>';$('textarea',d).value=t;$('button',d).onclick=()=>d.close();d.showModal();$('textarea',d).select()}};
 /* ───────── Apple Santé ─────────
    Trois entrées, un seul résultat { weights, days, workouts, profile } :
    export.zip / export.xml (lecture en flux), texte du raccourci iOS, JSON ou CSV d’une app tierce.
    Les heures sont manipulées en « heure murale » (UTC fictif) pour rester sur le bon jour. */
-const SITE=window.claude?'https://claude.ai/artifact/PEmzjYHuAsqKZC9aDBkJ6S':/^https?:/.test(location.protocol)?location.href.split('#')[0]:null;
+const SITE=natif?null:window.claude?'https://claude.ai/artifact/PEmzjYHuAsqKZC9aDBkJ6S':/^https?:/.test(location.protocol)?location.href.split('#')[0]:null;
 const MIN=6e4,DAY=864e5,dayW=ms=>new Date(ms).toISOString().slice(0,10);
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const MOIS=[/^jan/,/^(fev|feb)/,/^mar/,/^(avr|apr)/,/^(mai|may)/,/^(juin|jun)/,/^(juil|jul)/,/^(aou|aug)/,/^sep/,/^oct/,/^nov/,/^dec/];
@@ -1612,7 +1615,13 @@ const ago=()=>{if(!S.sync)return null;const m=Math.round((Date.now()-S.sync.at)/
 function syncSheet(){const d=$('dialog');if(d.open)d.close();d.innerHTML=`<h2>${ico('heart')}Synchroniser Apple Santé</h2><p>Le raccourci a copié vos données. Appuyez longuement dans le cadre, puis touchez Coller : la mise à jour se fait seule.</p><textarea class="in" id="hk-paste" style="height:96px" inputmode="none" aria-label="Coller les données du raccourci" placeholder="Coller ici"></textarea><div class="row"><button class="btn" data-x="g">${S.sync?'Fermer':'Créer le raccourci'}</button><button class="btn" data-x="f">Choisir un fichier</button></div>`;
   $('[data-x=g]',d).onclick=()=>{d.close();if(!S.sync){ui.hk='sync';go('reglages')}};$('[data-x=f]',d).onclick=()=>$('#hkfile').click();const t=$('textarea',d);t.oninput=()=>{const v=t.value;if(v.trim().length>5){t.value='';syncText(v)}};d.showModal();t.focus()}
 const MODELE='SANTE\nPOIDS\n\nPAS\n\nENERGIE\n\nCOEUR\n\nSOMMEIL\n';
-function healthCard(n){const hosted=SITE&&!window.claude,li=(t,x)=>`<li><b>${t}</b><span>${x}</span></li>`,kb=x=>`<q>${x}</q>`;
+const bfCarte=()=>`<p class="sub">Reprend vos pesées sur la balance du club, votre composition corporelle et vos passages en salle.</p><button class="drop" data-act="hkpick">${ico('upload')}<b>Choisir le fichier Basic-Fit</b><span class="sub">Fichier my-fitness-data.json, lu sur votre appareil et envoyé nulle part</span></button>`;
+function santeNative(n){const on=window.suiviLie,bf=ui.hk==='bf';return card(n,'s12',`<div class="row between"><h2 id="sante">${ico('heart')}Importer mes données</h2>${seg('hk',[['export','Apple Santé'],['bf','Basic-Fit']],bf?'bf':'export','Source')}</div>${bf?bfCarte():`${S.sync?`<p><span class="pill">${ico('check')}Dernière synchro : ${ago()}</span></p>`:''}<p class="sub">${on?'Vos pas, vos nuits, votre cœur, vos pesées et vos séances arrivent tout seuls à chaque ouverture.':'Autorisez une fois la lecture de Santé. Ensuite, vos pas, vos nuits, votre cœur, vos pesées et vos séances arrivent tout seuls à chaque ouverture.'}</p><button class="btn p" data-act="lier">${ico('heart')}${on?'Synchroniser maintenant':'Connecter Apple Santé'}</button><p class="dim">Lecture seule : rien n’est modifié dans Santé, rien ne quitte votre iPhone. Si des données manquent : app Santé, votre photo, Apps, Suivi Forme.</p>`}`)}
+/* appelé par l’app iPhone quand les données Santé sont prêtes */
+window.suiviSante=async(depuis,muet)=>{try{const f=await(await fetch('sante.xml?'+Date.now())).blob(),r=await readExport(f,depuis,()=>{},{stop:false});if(vide(r)){if(!muet)toast('Aucune donnée trouvée. Vérifiez les autorisations dans l’app Santé.');return 'vide'}
+  if(muet){const n=mergeHealth(r,'app');touch();render();if(n.w+n.d+n.s&&(n.w||n.s))toast(recap(n))}else runMerge(r,'app');return 'ok'}catch(e){if(!muet)toast('Lecture d’Apple Santé impossible. Réessayez.');return 'erreur '+e.message}};
+window.suiviEtat=l=>{window.suiviLie=l;if(ui.tab==='reglages')render()};
+function healthCard(n){if(natif)return santeNative(n);const hosted=SITE&&!window.claude,li=(t,x)=>`<li><b>${t}</b><span>${x}</span></li>`,kb=x=>`<q>${x}</q>`;
   const sync=`<p class="sub">Un raccourci lit Santé sur votre iPhone, puis ouvre cette page. À construire une fois (environ dix minutes), ensuite ${hosted?'une touche suffit':'une touche et un collage suffisent'}.</p><ol class="steps">
    ${li('Créez le raccourci',`Dans l’app Raccourcis, touchez + et nommez-le ${kb('Suivi santé')}.`)}
    ${li('Ajoutez cinq recherches',`Ajoutez cinq fois l’action ${kb('Rechercher des échantillons de l’app Santé')}. Pour chacune, ajoutez le filtre ${kb('Date de début')} dans les ${kb('7 derniers jours')}.<span class="tb"><i>1. Poids</i><i>2. Pas, regrouper par jour</i><i>3. Énergie active, regrouper par jour</i><i>4. Fréquence cardiaque au repos</i><i>5. Sommeil, sans regroupement</i></span>`)}
@@ -1649,7 +1658,7 @@ const A={
     else{ui.wtype=x.type;ui.draft['s-date']=x.date;if(x.type==='cardio'){ui.ctype=CARDIO.includes(x.name)?x.name:/^Marche/.test(x.name)?'Marche':'Autre';fill('c-',{min:x.min,inc:x.incline,spd:x.speed,dist:x.dist,kcal:x.kcal})}else{fill('s-',{name:x.name,min:x.min});ui.rows=x.sets.length?x.sets.map(e=>({ex:e.ex,sets:e.sets,reps:e.reps,kg:String(e.kg).replace('.',',')})):[{}]}}
     render();($(kind==='meals'?'[data-form=meal]':'#man form')).closest('.card').scrollIntoView({block:'start',behavior:'smooth'})},
   del(a){const[k,id]=a.split(':');if(ui.edit?.id===id)cancel();mutate({weights:'Pesée supprimée.',measures:'Mesure supprimée.',meals:'Repas supprimé.',workouts:'Séance supprimée.'}[k],()=>{if(S[k].find(x=>x.id===id)?.src)S.hkSkip.push(id);S[k]=S[k].filter(x=>x.id!==id)})},
-  sync:syncSheet,hk(a){ui.hk=a;render()},hkrange(a){ui.hkRange=+a;render()},hkpick(){$('#hkfile').click()},hkguide(){ui.hk='export';go('reglages')},
+  sync(){natif?A.lier():syncSheet()},hk(a){ui.hk=a;render()},hkrange(a){ui.hkRange=+a;render()},hkpick(){$('#hkfile').click()},lier(){toast('Lecture d’Apple Santé…');dis('sante',{jours:S.sync?30:400})},hkguide(){ui.hk='export';go('reglages')},
   copymodel(){copy(MODELE,'Modèle copié.')},copyurl(){copy(SITE+'#sync','Adresse copiée.')},
   export:exportJson,import(){$('#file').click()},
   cleardemo(){ask('Effacer la démonstration ?','Les données fictives disparaissent. Tout ce que vous avez saisi est conservé. Il vous restera à renseigner votre profil.','Effacer la démo',()=>{mutate('Démo effacée. Complétez votre profil.',()=>{clearDemo();cancel()});go('reglages')})},
@@ -1716,7 +1725,7 @@ let casse=null;
 function boot(d){
   try{const raw=localStorage.getItem(KEY);if(raw){try{S=norm(JSON.parse(raw))}catch(e){casse=raw;try{localStorage.setItem(KEY+':illisible',raw)}catch(x){}S={...blank()}}}}catch(e){storageOk=false}
   /* la démo intacte est recalée sur la date du jour */
-  const inv=location.hash==='#bienvenue'||(solo()&&!S);if(inv&&(!S||(S.demo&&!S.touched)))S={...blank(),theme:S?.theme||'dark'};
+  const inv=location.hash==='#bienvenue'||(solo()&&!S&&!window.suiviDemo);if(inv&&(!S||(S.demo&&!S.touched)))S={...blank(),theme:S?.theme||'dark'};
   if(!S||(S.demo&&!S.touched&&S.seed!==today()))S=demo(S?.theme);
   quiet=true;save();quiet=false;
   if(d&&d.ui)for(const k of['draft','rows','items','wtype','ctype','slot','day','tab','edit','range'])if(d.ui[k]!==undefined)ui[k]=d.ui[k];
@@ -1729,5 +1738,6 @@ if(hot?.ready)hot.ready(boot);else boot();
 try{window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
 }
 </script>
+<script>if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

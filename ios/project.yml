@@ -1,0 +1,42 @@
+name: SuiviForme
+options:
+  bundleIdPrefix: app.suiviforme
+  deploymentTarget: {iOS: "16.0"}
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  SuiviForme:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: [icone-1024.png, web, Info.plist, SuiviForme.entitlements]
+      - path: App/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.suiviforme.ios
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/SuiviForme.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  Essais:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{target: SuiviForme}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.suiviforme.essais
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: SuiviForme
+schemes:
+  SuiviForme:
+    build: {targets: {SuiviForme: all, Essais: [test]}}
+    test: {targets: [Essais], config: Debug}
+    archive: {config: Release}
