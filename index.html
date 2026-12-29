@@ -430,10 +430,16 @@ h2{font-size:20px;font-weight:700}h2>svg.i{display:none}
 @media(prefers-reduced-motion:reduce){.brs rect{animation:none}}
 
 /* Trajets GPS */
-.trj,.cpy{display:block;width:100%;height:auto}.cpy text{fill:#fff;font-size:14px;font-weight:600;paint-order:stroke;stroke:#4a1c0d;stroke-width:4px;stroke-linejoin:round}.tj{stroke-dasharray:100 100;animation:tj 2.2s ease-in-out both}@keyframes tj{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.trj{display:block;width:100%;height:auto}.tj{stroke-dasharray:100 100;animation:tj 2.2s ease-in-out both}@keyframes tj{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.rel{position:relative;height:min(112vw,470px);margin:-6px -16px 0;overflow:hidden;isolation:isolate}.rel canvas{-webkit-mask:linear-gradient(transparent,#000 9%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 9%,#000 88%,transparent) intersect,linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}.rel canvas{display:block;width:100%;height:100%;touch-action:pan-y}.rel.zoom canvas{touch-action:none}
+.pts{position:absolute;inset:0;pointer-events:none;overflow:hidden}.pts,.tout{z-index:1}.rp{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;color:#fff;pointer-events:auto;text-align:left}
+.rp i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #ff9d2e,0 0 0 4px #3a120680,0 3px 8px #0009}.rp.gros i{width:14px;height:14px;margin:-7px}.rp.gros i:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #ffb95e;animation:rp 2.6s ease-out infinite}@keyframes rp{from{transform:none;opacity:.9}to{transform:scale(2.5);opacity:0}}.rp.pres i{width:8px;height:8px;margin:-4px;box-shadow:0 0 0 2px #ff9d2e,0 2px 6px #0008}.rp.pres i:after{display:none}
+.rp span{position:absolute;white-space:nowrap;font-size:15px;font-weight:700;line-height:1.15;text-shadow:0 0 3px #1b0a05,0 0 7px #1b0a05,0 1px 10px #1b0a05}.rp small{display:block;font-size:13px;font-weight:600;color:#ffdca8}.rp em{font-style:normal;font-size:13px;background:#ffffff2e;border-radius:8px;padding:0 5px}.rp.r span{left:35px;top:4px}.rp.l span{right:35px;top:4px;text-align:right}.rp.b span{left:50%;top:35px;transform:translateX(-50%);text-align:center}.rp.t span{left:50%;bottom:35px;transform:translateX(-50%);text-align:center}.rp.x span{visibility:hidden}
+.tout{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#2a0f08d9;color:#fff;font-size:15px;font-weight:600}.tout[hidden],.rp[hidden]{display:none}.tout svg{width:18px;height:18px}
+.lgd{z-index:1;position:absolute;right:12px;bottom:10px;max-width:62%;text-align:right;font-size:14px;line-height:1.3;text-shadow:0 0 4px #1b0a05,0 0 8px #1b0a05;pointer-events:none}.lgd b{display:block;font-size:16px}
 .pyl{margin-top:8px}.pyl button>svg:first-child{width:44px;height:44px;opacity:1}
 .trs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trs button{border:0;border-radius:20px;background:#ffffff14;color:#fff;text-align:left;padding:8px 12px 12px;display:grid;align-content:start}.trs b{font-size:18px}.trs small{font-size:14px;color:var(--ink2)}.trs.cut button:nth-child(n+7){display:none}
-.vil small{font-size:14px;color:var(--ink2)}.vil.cut>div:nth-child(n+7){display:none}.vil+*{margin-top:12px}.vil~.dim{margin-top:10px}
+.vil small{font-size:14px;color:var(--ink2)}.vil.cut>button:nth-child(n+7){display:none}.vil+*{margin-top:12px}.vil~.dim{margin-top:10px}
 </style>
 </head>
 <body>
@@ -1308,7 +1314,7 @@ const veille='IntersectionObserver'in window?new IntersectionObserver(L=>L.forEa
 let volets;function flap(){clearInterval(volets);if(calm)return;const c=ui.tab==='accueil'?$$('.fls .fp i',main):$$('.tableau .ro',main).slice(0,14).flatMap(r=>$$('.fp i',r)),A='ABCDEFGHIJKLMNOPRSTUV0123456789';let k=0;volets=setInterval(()=>{k++;let left=0;c.forEach((e,i)=>{const end=5+(i%19)*.7+Math.floor(i/19)*1.5;if(k<end){left=1;e.textContent=A[(i*7+k*5)%A.length]}else e.textContent=e.dataset.c});if(!left)clearInterval(volets)},48)}
 function haut(t){if(!t)return;t.style.height='auto';const v=t.value;if(!v)t.value=t.placeholder;const h=t.scrollHeight+t.offsetHeight-t.clientHeight;if(!v)t.value='';t.style.height=h+'px'}
 const large=()=>{const i=$('.we #w-kg');if(i)i.closest('.we').classList.toggle('xl',i.value.replace(/\D/g,'').length>3)};
-function apres(enter){large();haut($('#q-food'));placer();veille?.disconnect();$$('.tl',main).forEach(e=>veille?veille.observe(e):e.classList.add('vu'));if(ui.tab==='accueil'&&enter)flap();if(ui.tab==='seances'&&enter)flap();if(ui.tab==='passeport')livret();
+function apres(enter){monteCarte();large();haut($('#q-food'));placer();veille?.disconnect();$$('.tl',main).forEach(e=>veille?veille.observe(e):e.classList.add('vu'));if(ui.tab==='accueil'&&enter)flap();if(ui.tab==='seances'&&enter)flap();if(ui.tab==='passeport')livret();
   const tp=$('#tp');if(tp){tp.onpointerdown=e=>{bou.dr=e.clientX;tp.setPointerCapture(e.pointerId)};tp.onpointermove=e=>{if(bou.dr!==null){bou.an-=(e.clientX-bou.dr)*.012;bou.dr=e.clientX;if(calm)image(0)}};tp.onpointerup=tp.onpointercancel=()=>{bou.dr=null}}
   const hc=$('#hc');if(hc){hc.onpointerdown=e=>{bou.hd=e.clientX;bou.ha+=.35*Math.sin(bou.hv*.7);hc.setPointerCapture(e.pointerId)};hc.onpointermove=e=>{if(bou.hd!==null){bou.ha-=(e.clientX-bou.hd)*.012;bou.hd=e.clientX;if(calm)image(0)}};hc.onpointerup=hc.onpointercancel=()=>{bou.hd=null;bou.hv=0}}
   anime()}
@@ -1448,7 +1454,7 @@ function lieuDe(X,la,lo){
   if(mc&&(!c&&m<60||m<4))c=mc;return{p:c,v:v&&(!c||v[1]===c)?v[0]:null,d}}
 /* pays et ville de chaque trajet, plus le contour des pays visités */
 async function situer(W,pays){const X=await lieux();for(const w of W){const g=w.x.g,p=points(g.r[0])[0],l=lieuDe(X,...p);if(l.p){g.p=l.p;if(l.v)g.v=l.v}
-    if(l.p&&!pays[l.p]){const A=X.A.filter(z=>z.c===l.p).sort((a,b)=>b.q-a.q),M=A.find(z=>dedans(z.P,...p))||A[0];if(M){const b=M.b,R=A.filter(z=>z!==M&&z.b[0]>b[0]-4&&z.b[1]<b[1]+4&&z.b[2]>b[2]-4&&z.b[3]<b[3]+4);let n=M.s.length;pays[l.p]=[M.s,...R.map(z=>z.s).filter(s=>(n+=s.length)<14000)]}}}}
+    if(l.p&&!pays[l.p]){const A=X.A.filter(z=>z.c===l.p).sort((a,b)=>b.q-a.q),M=A[0];if(M){const b=M.b,R=A.filter(z=>z!==M&&z.b[0]>b[0]-4&&z.b[1]<b[1]+4&&z.b[2]>b[2]-4&&z.b[3]<b[3]+4);let n=M.s.length;pays[l.p]=[M.s,...R.map(z=>z.s).filter(s=>(n+=s.length)<14000)]}}}}
 const gpsW=()=>S.workouts.filter(w=>w.x?.g);
 /* si les noms manquaient à l’import (réseau absent), on réessaie sans déranger */
 async function completer(){const W=gpsW().filter(w=>!w.x.g.p);if(!W.length||ui.sit)return;ui.sit=1;try{const s=S;await situer(W,S.pays??={});if(s===S&&W.some(w=>w.x.g.p)){save();if(SOUS.includes(ui.tab)&&ui.tab!=='seance')render()}}catch(e){}}
@@ -1470,12 +1476,6 @@ function traceSvg(w,W=340,H=230,n=1){const L=w.x.g.r.map(s=>points(s)),F=plan2(L
 const ouA=g=>g.v?`${g.v}${g.p?', '+nomPays(g.p):''}`:g.p?nomPays(g.p):'';
 function carteTrajet(w){const g=w.x?.g;if(!g)return'';const h=g.h,o=ouA(g);
   return card(1,'s12 tjc',`<h2>Votre trajet</h2>${o?`<p class="lead">${esc(o)}</p>`:''}${traceSvg(w)}<p class="dim">Point blanc : le départ. Point jaune : l’arrivée.${h&&h[1]-h[0]>=5?` Entre ${f(h[0])} et ${f(h[1])} m d’altitude.`:''}</p>${g.p?`<div class="liens"><button class="lien" data-act="pays" data-arg="${g.p}"><span>Toutes vos sorties ${enPays(g.p)}</span>${ico('right')}</button></div>`:''}`)}
-/* le pays, avec une bulle par ville */
-function cartePays(b){
-  const R=(S.pays?.[b.p]||[]).map(s=>points(s,100)),B=[...b.v].map(([v,x])=>{const P=b.w.filter(w=>w.x.g.v===v).map(w=>points(w.x.g.r[0])[0]);return{v,...x,c:[mean(P.map(p=>p[0])),mean(P.map(p=>p[1]))]}}).sort((a,b)=>b.km-a.km);if(!R.length)return'';
-  const q=plan2(R,340,420,16),r=(q.b[1]-q.b[0])/((q.b[3]-q.b[2])*Math.cos((q.b[0]+q.b[1])/2*RAD)),H=Math.round(cl(308*r,190,420)),F=plan2(R,340,H,16),mx=Math.max(...B.map(x=>x.km),1),Y=[];
-  const et2=B.slice(0,5).map((x,i)=>{const[a,o]=F(x.c),g=a>200;let y=o+5;while(Y.some(k=>Math.abs(k-y)<17))y+=17;if(y>H-3)return'';Y.push(y);return`<text x="${(a+(g?-1:1)*(10+9*Math.sqrt(x.km/mx))).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${g?'end':'start'}">${esc(x.v)}</text>`}).join('');
-  return`<svg class="cpy" viewBox="0 0 340 ${H}" role="img" aria-label="Carte : ${esc(nomPays(b.p))}, ${esc(B.slice(0,5).map(x=>`${x.v} ${f(x.km)} km`).join(', '))}"><g fill="#ffffff1c" stroke="#ffffff70" stroke-linejoin="round">${R.map(P=>`<path d="${chemin(P,F)}z"/>`).join('')}</g>${B.slice().reverse().map(x=>{const[a,o]=F(x.c);return`<circle cx="${a.toFixed(1)}" cy="${o.toFixed(1)}" r="${(5+10*Math.sqrt(x.km/mx)).toFixed(1)}" fill="#ffb31a" fill-opacity=".8" stroke="#fff" stroke-width="1.5"/>`}).join('')}${et2}</svg>`}
 const mini=c=>{const R=(S.pays?.[c]||[]).slice(0,1).map(s=>points(s,100));return R.length?`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="${chemin(R[0],plan2(R,60,60,4))}z" fill="#ffb31a" fill-opacity=".85"/></svg>`:'<svg viewBox="0 0 60 60"></svg>'};
 /* section de la rétrospective */
 function ouRetro(b,p){const L=parPays(b.w);if(!L.length)return'';const v=new Set(L.flatMap(x=>[...x.v.keys()])).size,n=L.reduce((s,x)=>s+x.w.length,0);
@@ -1483,7 +1483,7 @@ function ouRetro(b,p){const L=parPays(b.w);if(!L.length)return'';const v=new Set
 Object.assign(V,{pays(){
   const b=parPays(gpsW()).find(x=>x.p===ui.pays);if(!b)return card(0,'s12','<h2>Aucun trajet ici</h2><p class="lead">Importez de nouveau votre export Apple Santé : les trajets GPS de vos sorties sont dedans.</p><button class="btn p" data-act="hkguide">Importer Apple Santé</button>');
   const c=b.p,o=[],W=b.w.slice().sort((a,b)=>a.date<b.date?-1:1),mn=sum(W,'min'),kc=sum(W,'kcal'),ch=chez()===c,H=W.map(w=>w.x.g.h).filter(Boolean),hi=H.length?Math.max(...H.map(h=>h[1])):null,T=W.filter(w=>w.x.tmp!=null),up=W.reduce((s,w)=>s+(w.x.up||0),0),dj=new Set(W.map(w=>w.date)).size;
-  o.push(cartePays(b),`<div class="perdu"><b>${f(b.km,b.km<10?1:0)}<small>km</small></b><p>en ${plur(W.length,'sortie')} ${esc(enPays(c))}, ${W[0].date===W.at(-1).date?`le ${day(W[0].date,{day:'numeric',month:'long',year:'numeric'})}`:W[0].date.slice(0,7)===W.at(-1).date.slice(0,7)?`en ${day(W[0].date,{month:'long',year:'numeric'})}`:`entre ${day(W[0].date,{month:'long',year:'numeric'})} et ${day(W.at(-1).date,{month:'long',year:'numeric'})}`}.</p></div>`);
+  o.push(carteR(b),`<div class="perdu"><b>${f(b.km,b.km<10?1:0)}<small>km</small></b><p>en ${plur(W.length,'sortie')} ${esc(enPays(c))}, ${W[0].date===W.at(-1).date?`le ${day(W[0].date,{day:'numeric',month:'long',year:'numeric'})}`:W[0].date.slice(0,7)===W.at(-1).date.slice(0,7)?`en ${day(W[0].date,{month:'long',year:'numeric'})}`:`entre ${day(W[0].date,{month:'long',year:'numeric'})} et ${day(W.at(-1).date,{month:'long',year:'numeric'})}`}.</p></div>`);
   const S1=ch?[]:sejours(c).reverse();for(const s of S1.slice(0,6)){const n=gap(s.a,s.z)+1;if(n<3)continue;const D=[...Array(n)].map((_,i)=>dd(add(s.a,i))),k=q=>D.filter(x=>x[q]>0),som=q=>k(q).reduce((t,x)=>t+x[q],0),moy=q=>k(q).length?som(q)/k(q).length:null,av=q=>{const L=[...Array(30)].map((_,i)=>dd(add(s.a,-i-1))[q]).filter(v=>v>0);return L.length>=10?mean(L):null},R=[];
     if(k('km').length)R.push(tile('À pied, tout compris',f(som('km')),'km',`${f(moy('km'),1)} km par jour`));if(k('steps').length)R.push(tile('Pas par jour',f(Math.round(moy('steps')/10)*10),'',(m=>m?`${f(Math.round(m/10)*10)} le mois d’avant`:'')(av('steps'))));
     if(k('deb').length)R.push(tile('Debout par jour',mins(moy('deb')),'',(m=>m?`${mins(m)} le mois d’avant`:'')(av('deb'))));if(k('fl').length)R.push(tile('Étages montés',f(som('fl')),''));if(k('sleep').length)R.push(tile('Sommeil',hrs(moy('sleep')),'',(m=>m?`${hrs(m)} le mois d’avant`:'par nuit')(av('sleep'))));R.push(tile('Sorties',f(s.w.length),'',`${f(sum(s.w,'dist'))} km`));
@@ -1493,9 +1493,93 @@ Object.assign(V,{pays(){
   const E=[],Q=(S.pays?.[c]||[]).slice(0,1).flatMap(s=>points(s,100));if(Q.length){const y=Q.map(p=>p[0]),h=(Math.max(...y)-Math.min(...y))*111.2;if(h>30&&b.km/h>=.01)E.push([b.km>=h?n1(b.km/h)+' fois':`${f(b.km/h*100)} %`,`${b.km>=h?'la hauteur du pays':'du pays'}, du nord au sud (${f(h)} km)`,RD.rou])}
   if(b.km>=20)E.push([n1(b.km/42.195)+' marathons','mis bout à bout',RD.bas]);if(up>=100)E.push([n1(up/330)+' fois','la hauteur de la Tour Eiffel',RD.eif]);if(hi>=400)E.push([n1(hi/330)+' Tours Eiffel','empilées : votre point le plus haut',RD.mon]);if(mn>=120)E.push([n1(mn/120)+' films','de 2 heures passés à bouger',IX.fil]);if(kc>=900)E.push([n1(kc/900)+' pizzas','dépensées',IX.piz]);
   if(E.length>1)o.push(`<div><h3>Concrètement, c’est…</h3>${eqGrid('pays',E)}</div>`);
-  if(b.v.size){const L=[...b.v].sort((a,b)=>b[1].km-a[1].km),mx=Math.max(L[0][1].km,.1);o.push(`<div><h3>Ville par ville</h3><div class="film an vil ${ui.more.vil?'':'cut'}" id="eq-vil">${L.map(([v,x])=>`<div><span class="row between"><b>${esc(v)}</b><b>${f(x.km,x.km<10?1:0)} km</b></span><span class="fbar"><i style="width:${Math.max(1,x.km/mx*100).toFixed(1)}%"></i></span><small>${plur(x.n,'sortie')}</small></div>`).join('')}</div>${L.length>6?moreBtn('vil'):''}<p class="dim">La ville la plus proche du départ de chaque sortie.</p></div>`)}
-  const Z=W.slice().sort((a,b)=>(b.dist||0)-(a.dist||0));o.push(`<div><h3>Vos plus longs trajets</h3><div class="trs ${ui.more.trs?'':'cut'}" id="eq-trs">${Z.slice(0,24).map(w=>`<button data-act="seance" data-arg="${w.id}">${traceSvg(w,150,104,0)}<b>${w.dist?f(w.dist,1)+' km':mins(w.min)}</b><small>${esc(w.x.g.v||w.name)}, ${day(w.date,{day:'numeric',month:'short',year:'numeric'})}</small></button>`).join('')}</div>${Z.length>6?moreBtn('trs'):''}</div>`,'<p class="dim">Noms de lieux : GeoNames. Contours : Natural Earth.</p>');
+  if(b.v.size){const L=[...b.v].sort((a,b)=>b[1].km-a[1].km),mx=Math.max(L[0][1].km,.1);o.push(`<div><h3>Ville par ville</h3><div class="film an vil ${ui.more.vil?'':'cut'}" id="eq-vil">${L.map(([v,x])=>`<button data-act="clieu" data-arg="${esc(v)}"><span class="row between"><b>${esc(v)}</b><b>${f(x.km,x.km<10?1:0)} km</b></span><span class="fbar"><i style="width:${Math.max(1,x.km/mx*100).toFixed(1)}%"></i></span><small>${plur(x.n,'sortie')}</small></button>`).join('')}</div>${L.length>6?moreBtn('vil'):''}<p class="dim">La ville la plus proche du départ de chaque sortie.</p></div>`)}
+  const Z=W.slice().sort((a,b)=>(b.dist||0)-(a.dist||0));o.push(`<div><h3>Vos plus longs trajets</h3><div class="trs ${ui.more.trs?'':'cut'}" id="eq-trs">${Z.slice(0,24).map(w=>`<button data-act="seance" data-arg="${w.id}">${traceSvg(w,150,104,0)}<b>${w.dist?f(w.dist,1)+' km':mins(w.min)}</b><small>${esc(w.x.g.v||w.name)}, ${day(w.date,{day:'numeric',month:'short',year:'numeric'})}</small></button>`).join('')}</div>${Z.length>6?moreBtn('trs'):''}</div>`,'<p class="dim">Noms de lieux : GeoNames. Contours : Natural Earth. Relief : Terrain Tiles (Mapzen, AWS). Pour dessiner le relief, l’app demande à ce service la zone affichée, jamais vos trajets.</p>');
   return`<section class="nuit retro">${o.filter(Boolean).join('')}</section>`}});
+/* ── Carte en relief ──
+   Altitudes publiques (Terrain Tiles), dessinées sur l’appareil. Le serveur ne voit que la zone affichée, jamais les trajets. */
+const TU='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/',TC=new Map(),mx=lo=>(lo+180)/360,my=la=>{const s=Math.sin(cl(la,-85,85)*RAD);return.5-Math.log((1+s)/(1-s))/(4*Math.PI)},laDe=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))/RAD;
+/* une tuile donne deux calques transparents : t.c, les courbes de niveau ; t.m, la terre vue de près */
+function peindre(img,z){
+  const N=256,cv=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},c=cv(),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,N,N);const I=g.getImageData(0,0,N,N),D=I.data;const H=new Float32Array(N*N);const mer=z>=11?1.2:0;
+  for(let i=0,j=0;i<H.length;i++,j+=4)H[i]=D[j]*256+D[j+1]+D[j+2]/256-32768;
+  /* adoucit sans déformer les bords, pour que deux tuiles voisines se raccordent */
+  const doux=(H,n)=>{const B=new Float32Array(N*N),e=N-1;for(let p=0;p<n;p++){for(let r=0;r<N;r++)for(let q=0;q<N;q++){const i=r*N+q;B[i]=q&&q<e?(H[i-1]+2*H[i]+H[i+1])/4:H[i]}for(let r=0;r<N;r++)for(let q=0;q<N;q++){const i=r*N+q;H[i]=r&&r<e?(B[i-N]+2*B[i]+B[i+N])/4:B[i]}}return H};
+  const T=doux(H.map(h=>h>mer?1:0),z>=11?4:1),c2=z>=8?cv():null;for(let i=0;i<H.length;i++)if(H[i]<0)H[i]=0;
+  if(c2){const h=c2.getContext('2d'),M=h.createImageData(N,N),E=M.data;for(let i=0,j=0;i<H.length;i++,j+=4){const q=i%N,G=Math.hypot(T[q<N-1?i+1:i]-T[q?i-1:i],T[i<N*(N-1)?i+N:i]-T[i>=N?i-N:i])/2,b=G>.03?cl(1.1-Math.abs(T[i]-.5)/G):0;E[j]=E[j+1]=E[j+2]=255;E[j+3]=Math.max(28*cl((T[i]-.3)/.4),110*b)}h.putImageData(M,0,0)}
+  doux(H,z<8?5:3);
+  const pas=z<7?300:z<8?200:z<9?150:z<11?100:z<12?50:25;
+  for(let r=0;r<N;r++)for(let q=0;q<N;q++){const i=r*N+q,j=i*4,l=q?i-1:i,R=q<N-1?i+1:i,u=r?i-N:i,d=r<N-1?i+N:i,G=Math.hypot((H[R]-H[l])/(R-l||1),(H[d]-H[u])/((d-u)/N||1))/pas,v=H[i]/pas,k=Math.round(v);let a=0;
+    if(k>0&&T[i]>.5&&G>1e-4){a=cl(1.15-Math.abs(v-k)/G)*cl(1.9-G*3.2,.25,1)*(k%5===0?.62:.36)}D[j]=255;D[j+1]=236;D[j+2]=212;D[j+3]=a*255}
+  g.putImageData(I,0,0);return{c,m:c2}}
+function tuileR(z,x,y,cb){
+  const n=2**z;if(y<0||y>=n)return null;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=TC.get(k);if(t){TC.delete(k);TC.set(k,t);return t}
+  t={c:null,ko:false};TC.set(k,t);if(TC.size>140)TC.delete(TC.keys().next().value);
+  const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{Object.assign(t,peindre(i,z))}catch(e){t.ko=true}cb()};i.onerror=()=>{t.ko=true;setTimeout(()=>{if(TC.get(k)===t)TC.delete(k)},8000);cb()};i.src=TU+k+'.png';return t}
+
+let CR=null;
+/* cadre : le pays entier s’il est petit, sinon la région où vous étiez */
+function cadrePays(R,B){
+  const bb=P=>{let a=1,b=0,c=1,d=0;for(const[x,y]of P){const X=mx(y),Y=my(x);a=Math.min(a,X);b=Math.max(b,X);c=Math.min(c,Y);d=Math.max(d,Y)}return[a,b,c,d]},V=bb(B.map(x=>x.c)),W=R.map(bb),deg=1/360;
+  let P=null;for(const q of W.sort((a,b)=>(b[1]-b[0])*(b[3]-b[2])-(a[1]-a[0])*(a[3]-a[2]))){if(!P)P=[...q];else if(q[0]>P[0]-4*deg&&q[1]<P[1]+4*deg&&q[2]>P[2]-4*deg&&q[3]<P[3]+4*deg)P=[Math.min(P[0],q[0]),Math.max(P[1],q[1]),Math.min(P[2],q[2]),Math.max(P[3],q[3])]}
+  const o=P&&P[1]-P[0]<17*deg&&P[3]-P[2]<17*deg&&V[0]>=P[0]-deg&&V[1]<=P[1]+deg&&V[2]>=P[2]-deg&&V[3]<=P[3]+deg?P:V,s=o===P?0:9*deg,cx=(o[0]+o[1])/2,cy=(o[2]+o[3])/2,w=Math.max(o[1]-o[0],s),h=Math.max(o[3]-o[2],s*.8);return[cx-w/2,cx+w/2,cy-h/2,cy+h/2]}
+const vueDe=(b,W,H,m=34,zM=12.9)=>({x:(b[0]+b[1])/2,y:(b[2]+b[3])/2,z:Math.min(zM,Math.log2(Math.min((W-2*m)/Math.max(1e-9,b[1]-b[0]),(H-2*m)/Math.max(1e-9,b[3]-b[2]))/256))});
+function carteR(b){return`<div class="rel" id="rel"><canvas role="img" aria-label="Carte topographique : ${esc(nomPays(b.p))}"></canvas><div class="pts"></div><button type="button" class="tout" data-act="cdez" hidden>${ico('minus')}Tout voir</button><div class="lgd" aria-live="polite"></div></div>`}
+/* laisse la place de l’échelle et de la légende sous le pays */
+function cadre(C){const v=vueDe(cadrePays(C.R,C.G),C.W,C.H-44,28,11);v.y+=20/(256*2**v.z);return v}
+async function monteCarte(){
+  const e=$('#rel');if(!e){if(CR){cancelAnimationFrame(CR.raf);CR=null}return}if(CR?.e===e)return;
+  const b=parPays(gpsW()).find(x=>x.p===ui.pays);if(!b)return;const garde=CR?.p===b.p?CR:null;
+  const T=b.w.map(w=>({w,L:w.x.g.r.map(s=>points(s).map(([a,o])=>[mx(o),my(a)]))})),G=[...b.v].map(([v,x])=>{const t=T.filter(q=>q.w.x.g.v===v),c=t.map(q=>points(q.w.x.g.r[0])[0]);return{v,...x,t,c:[mean(c.map(p=>p[0])),mean(c.map(p=>p[1]))]}});
+  const sv=T.filter(q=>!q.w.x.g.v);if(sv.length){const c=sv.map(q=>points(q.w.x.g.r[0])[0]);G.push({v:'Autre lieu',n:sv.length,km:sum(sv.map(q=>q.w),'dist'),t:sv,c:[mean(c.map(p=>p[0])),mean(c.map(p=>p[1]))]})}
+  G.sort((a,b)=>b.km-a.km||b.n-a.n);for(const g of G)g.m=[mx(g.c[1]),my(g.c[0])];
+  let R=(S.pays?.[b.p]||[]).map(s=>points(s,100));const C=CR={e,p:b.p,T,G,R,sel:null,raf:0,D:new Map(),pt:new Map()};
+  e._c=C;C.cv=$('canvas',e);C.g=C.cv.getContext('2d');taille(C);const place=()=>{C.R2=C.R.map(P=>P.map(([a,o])=>[mx(o),my(a)]));C.f=cadre(C)};place();C.v=garde?garde.v:{...C.f};if(garde){C.sel=garde.sel&&G.find(g=>g.v===garde.sel.v)||null;C.gr=garde.gr}
+  gestes(C);dessine();
+  /* contour complet du pays : le morceau gardé en mémoire pouvait oublier des îles */
+  try{const X=await lieux();if(CR!==C)return;const K=X.A.filter(z=>z.c===b.p).map(z=>z.P);if(K.length){const same=C.v.z===C.f.z&&C.v.x===C.f.x;C.R=K;place();if(same)C.v={...C.f};dessine()}}catch(x){}}
+function taille(C){const r=C.e.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);C.W=r.width;C.H=r.height;C.d=d;C.cv.width=Math.round(C.W*d);C.cv.height=Math.round(C.H*d)}
+const dessine=()=>{const C=CR;if(C&&!C.raf)C.raf=requestAnimationFrame(()=>{C.raf=0;if(CR===C&&C.e.isConnected)trameR(C)})};
+function trameR(C){
+  if(C.an){const a=C.an,t=calm?1:cl((performance.now()-a.t)/a.d),k=t<.5?4*t**3:1-(2-2*t)**3/2,z0=a.a.z,z1=a.b.z,zz=z0+(z1-z0)*k,s0=2**-z0,s1=2**-z1,q=Math.abs(z1-z0)<.01?k:(2**-zz-s0)/(s1-s0);C.v={x:a.a.x+(a.b.x-a.a.x)*q,y:a.a.y+(a.b.y-a.a.y)*q,z:zz};if(t>=1){C.v={...a.b};C.an=null}else dessine()}
+  const{g,W,H,d,v}=C,s=256*2**v.z,ox=W/2-v.x*s,oy=H/2-v.y*s;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+  const z=cl(Math.round(v.z+(d>1?.75:.2)),2,12),n=2**z,k=s/n,x0=Math.floor(-ox/k),x1=Math.floor((W-ox)/k),y0=Math.floor(-oy/k),y1=Math.floor((H-oy)/k),A=q=>Math.round(q*d)/d,F=[];g.imageSmoothingQuality='high';
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const xx=((x%n)+n)%n,t=C.an?TC.get(z+'/'+xx+'/'+y)||(C.an.b.z<C.an.a.z||Math.abs(v.z-C.an.b.z)<1.2?tuileR(z,x,y,dessine):null):tuileR(z,x,y,dessine),X=A(ox+x*k),Y=A(oy+y*k),w=A(ox+(x+1)*k)-X,h=A(oy+(y+1)*k)-Y;
+    if(t?.c)F.push([t,0,0,256,X,Y,w,h]);else for(let u=1;u<=Math.min(8,z-1);u++){const m=2**u,p=TC.get((z-u)+'/'+(xx>>u)+'/'+(y>>u));if(p?.c){const e=256/m;F.push([p,(xx%m)*e,(y%m)*e,e,X,Y,w,h]);break}}}
+  const pose=q=>{for(const[t,a,b,e,X,Y,w,h]of F)if(t[q])g.drawImage(t[q],a,b,e,e,X,Y,w,h)};
+  /* de loin : la silhouette du pays et ses courbes ; de près : la terre et la côte précises */
+  const op=C.R2?.length?cl(1-(v.z-Math.max(C.f.z,5.5)-.6)/1.8):0;
+  if(op>0){const P=new Path2D();for(const R of C.R2){R.forEach(([x,y],i)=>i?P.lineTo(ox+x*s,oy+y*s):P.moveTo(ox+x*s,oy+y*s));P.closePath()}
+    g.globalAlpha=op;g.fillStyle='#ffffff1c';g.fill(P);g.save();g.clip(P);pose('c');g.restore();g.lineJoin='round';g.strokeStyle='#ffffff80';g.lineWidth=1;g.stroke(P)}
+  if(op<1){g.globalAlpha=1-op;pose('m');pose('c')}g.globalAlpha=1;
+  /* trajets */
+  const tr=cl((v.z-8.5)/1.5);if(tr>0){g.lineCap=g.lineJoin='round';for(const[c,l]of[[`rgba(40,12,4,${.6*tr})`,6.5],[`rgba(255,196,72,${tr})`,3.2]]){g.strokeStyle=c;g.lineWidth=l;for(const t of C.T)for(const L of t.L){const a=L[0],X=ox+a[0]*s,Y=oy+a[1]*s;if(X<-W||X>2*W||Y<-H||Y>2*H)continue;g.beginPath();L.forEach(([x,y],i)=>i?g.lineTo(ox+x*s,oy+y*s):g.moveTo(ox+x*s,oy+y*s));g.stroke()}}}
+  /* échelle */
+  const mp=40075016*Math.cos(laDe(v.y)*RAD)/s,u=[50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6].filter(q=>q/mp<=W*.26).at(-1);if(u){const l=u/mp;g.strokeStyle='#fff';g.lineWidth=1.5;g.globalAlpha=.85;g.beginPath();g.moveTo(16,H-20);g.lineTo(16,H-15);g.lineTo(16+l,H-15);g.lineTo(16+l,H-20);g.stroke();g.fillStyle='#fff';g.font='600 13px Inter,system-ui,sans-serif';g.fillText(u<1e3?`${u} m`:`${f(u/1e3)} km`,16,H-26);g.globalAlpha=1}
+  reperes(C,ox,oy,s)}
+/* repères : les lieux trop proches se regroupent, et se séparent en zoomant */
+function reperes(C,ox,oy,s){
+  const L=[];for(const g of C.G){const X=ox+g.m[0]*s,Y=oy+g.m[1]*s,q=L.find(o=>Math.hypot(o.X-X,o.Y-Y)<38);if(q){q.G.push(g);q.km+=g.km;q.n+=g.n}else L.push({X,Y,G:[g],km:g.km,n:g.n})}
+  const vus=new Set(),B=L.map(o=>[o.X-15,o.Y-15,o.X+15,o.Y+15]),pr=C.v.z>9.5;
+  L.forEach((o,i)=>{const k=o.G[0].v;vus.add(k);let b=C.pt.get(k);if(!b){b=document.createElement('button');b.type='button';b.className='rp';b.innerHTML='<i></i><span></span>';b.onclick=()=>zoomLieu(b._g);$('.pts',C.e).append(b);C.pt.set(k,b)}
+    b._g=o.G;const nom=esc(o.G[0].v)+(o.G.length>1?` <em>+${plur(o.G.length-1,'lieu','lieux')}</em>`:''),t=`${nom}<small>${f(o.km,o.km<10?1:0)} km</small>`;if(b._t!==t){b._t=t;$('span',b).innerHTML=t;b._w=0;b.setAttribute('aria-label',`${o.G.map(g=>g.v).join(', ')} : ${f(o.km,1)} km, ${plur(o.n,'sortie')}. Zoomer`)}
+    const w=b._w||=Math.ceil($('span',b).offsetWidth)||80,h=36,hors=o.X<-20||o.X>C.W+20||o.Y<-20||o.Y>C.H+20;let c='x';for(const[q,x,y]of[['r',o.X+13,o.Y-h/2],['l',o.X-13-w,o.Y-h/2],['b',o.X-w/2,o.Y+13],['t',o.X-w/2,o.Y-13-h]]){const Z=[x,y,x+w,y+h];if(Z[0]<4||Z[2]>C.W-4||Z[1]<4||Z[3]>C.H-(o.X<150?44:4))continue;if(B.some((r,j)=>j!==i&&Z[0]<r[2]&&Z[2]>r[0]&&Z[1]<r[3]&&Z[3]>r[1]))continue;c=q;B.push(Z);break}
+    b.className=`rp ${c}${o.km>=C.G[0].km*.5?' gros':''}${pr?' pres':''}`;b.style.transform=`translate(${o.X.toFixed(1)}px,${o.Y.toFixed(1)}px)`;b.hidden=hors});
+  for(const[k,b]of C.pt)if(!vus.has(k))b.hidden=true;
+  const l=$('.tout',C.e),loin=C.an?C.an.b.z>C.f.z+.4:C.v.z>C.f.z+.4;l.hidden=!loin;C.e.classList.toggle('zoom',loin);
+  const g=loin&&C.gr?C.gr:null,x=g?`<b>${esc(g.map(q=>q.v).slice(0,3).join(', '))}</b> ${f(g.reduce((a,q)=>a+q.km,0),1)} km en ${plur(g.reduce((a,q)=>a+q.n,0),'sortie')}`:'Touchez un lieu pour vous en approcher.';if(C.lg!==x){C.lg=x;$('.lgd',C.e).innerHTML=x}}
+function vole(b){const C=CR;if(!C)return;const dz=Math.abs(b.z-C.v.z);C.an={a:{...C.v},b,t:performance.now(),d:cl(500+dz*130,600,1500)};
+  const z=cl(Math.round(b.z+(C.d>1?.75:.2)),2,12),k=2**z,w=C.W/(256*2**b.z)/2,h=C.H/(256*2**b.z)/2;for(let y=Math.floor((b.y-h)*k);y<=Math.floor((b.y+h)*k);y++)for(let x=Math.floor((b.x-w)*k);x<=Math.floor((b.x+w)*k);x++)tuileR(z,x,y,dessine);dessine()}
+function zoomLieu(G){const C=CR;if(!C)return;C.gr=G;const P=G.length>1?G.map(g=>g.m):G[0].t.flatMap(t=>t.L.flat());let a=1,b=0,c=1,d=0;for(const[x,y]of P){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+  const v=vueDe([a,b,c,d],C.W,C.H,G.length>1?64:56);if(G.length>1&&v.z<C.v.z+.8){const q=G.flatMap(g=>g.t.flatMap(t=>t.L.flat()));let a=1,b=0,c=1,d=0;for(const[x,y]of q){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}Object.assign(v,vueDe([a,b,c,d],C.W,C.H,56));v.z=Math.max(v.z,Math.min(12,C.v.z+2))}vole(v)}
+/* un doigt fait défiler la page tant que la carte n’est pas zoomée ; ensuite il déplace la carte */
+function gestes(C){const c=C.cv,P=new Map();let d0=0,z0=0;const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},borne=()=>{C.v.z=cl(C.v.z,C.f.z-.3,13.6);C.v.x=cl(C.v.x,.001,.999);C.v.y=cl(C.v.y,.05,.95)};
+  const autour=(x,y,z)=>{const s=256*2**C.v.z,X=C.v.x+(x-C.W/2)/s,Y=C.v.y+(y-C.H/2)/s;C.v.z=z;borne();const t=256*2**C.v.z;C.v.x=X-(x-C.W/2)/t;C.v.y=Y-(y-C.H/2)/t;C.an=null;C.gr=null;dessine()};
+  c.onpointerdown=e=>{P.set(e.pointerId,pos(e));try{c.setPointerCapture(e.pointerId)}catch(x){}if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=C.v.z}C.dep=0};
+  c.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=pos(e);P.set(e.pointerId,n);if(P.size===2){const[a,b]=[...P.values()];if(d0>8)autour((a[0]+b[0])/2,(a[1]+b[1])/2,z0+Math.log2(Math.max(8,Math.hypot(a[0]-b[0],a[1]-b[1]))/d0));C.dep=9}else if(C.e.classList.contains('zoom')||e.pointerType==='mouse'){const s=256*2**C.v.z;C.dep+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(C.dep<4)return;C.an=null;C.v.x-=(n[0]-o[0])/s;C.v.y-=(n[1]-o[1])/s;borne();dessine()}};
+  c.onpointerup=c.onpointercancel=e=>{P.delete(e.pointerId)};c.ondblclick=e=>{const[x,y]=pos(e),s=256*2**C.v.z;vole({x:C.v.x+(x-C.W/2)/s*.75,y:C.v.y+(y-C.H/2)/s*.75,z:Math.min(13.6,C.v.z+2)})};
+  c.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})}
+addEventListener('resize',()=>{const C=CR;if(C?.e.isConnected&&Math.abs(C.e.clientWidth-C.W)>1){taille(C);const l=!C.e.classList.contains('zoom');C.f=cadre(C);if(l)C.v={...C.f};dessine()}});
 /* ── Rétrospective : tout ce qui a été mesuré, par mois, par année ou en tout ──
    période : '' (tout), '2025' ou '2025-11' */
 const RK=['steps','km','deb','dh','ex','fl','lum','active','sleep','rhr'];
@@ -1860,7 +1944,7 @@ const A={
   chg(){ui.more.chg=!ui.more.chg;const o=ui.more.chg,b=$('#chg').nextElementSibling;$$('#chg>li').forEach((e,i)=>e.hidden=i>1&&!o);b.textContent=o?'Voir moins':'Voir +';b.setAttribute('aria-expanded',o)},
   per(p){ui.per=p;ui.more={};try{history.replaceState(history.state,'','#retro='+(p||'tout'))}catch(e){}render();$(`[data-act=per][data-arg="${p}"]`)?.focus({preventScroll:true})},
   rjour(d){ui.rj=d;const m=d.slice(0,7);if(ui.per!==m)A.per(m);else render();if(ui.rj)$('#rcal')?.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$(`.cal [data-arg="${d}"]`)?.focus({preventScroll:true})},
-  depart:departSheet,pays:c=>ouvre('pays',c),go,ouvre,nuit:d=>ouvre('nuit',d),eat,page:pageA,tampon,vif(a){ui.vif=!!a;render()},eq(a){ui.eq=a;ui.more.eq=false;$('[data-part=eq]').innerHTML=eqPart()},more(k){ui.more[k]=!ui.more[k];const e=$('#eq-'+k),b=e.nextElementSibling;e.classList.toggle('cut',!ui.more[k]);b.textContent=ui.more[k]?'Voir moins':'Voir +';b.setAttribute('aria-expanded',!!ui.more[k]);if(!ui.more[k])e.scrollIntoView({block:'nearest'})},ajout(){go('sport');ui.man=true;render();$('#man').scrollIntoView({block:'center'})},theme(){S.theme=S.theme==='dark'?'light':'dark';save();render()},
+  depart:departSheet,cdez(){if(CR){CR.gr=null;vole({...CR.f})}},clieu(v){const g=CR?.G.find(x=>x.v===v);if(!g)return;$('#rel').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'});zoomLieu([g])},pays:c=>ouvre('pays',c),go,ouvre,nuit:d=>ouvre('nuit',d),eat,page:pageA,tampon,vif(a){ui.vif=!!a;render()},eq(a){ui.eq=a;ui.more.eq=false;$('[data-part=eq]').innerHTML=eqPart()},more(k){ui.more[k]=!ui.more[k];const e=$('#eq-'+k),b=e.nextElementSibling;e.classList.toggle('cut',!ui.more[k]);b.textContent=ui.more[k]?'Voir moins':'Voir +';b.setAttribute('aria-expanded',!!ui.more[k]);if(!ui.more[k])e.scrollIntoView({block:'nearest'})},ajout(){go('sport');ui.man=true;render();$('#man').scrollIntoView({block:'center'})},theme(){S.theme=S.theme==='dark'?'light':'dark';save();render()},
   fc(a){const[k,d]=a.split(':'),st={s:1,p:1000,k:100}[k],mx={s:4,p:5000,k:400}[k];ui.fc[k]=cl(ui.fc[k]+d*st,0,mx);render()},fh(a){ui.fc.h=+a;render()},fcgo(){go('poids');$('#prev')?.closest('.card').scrollIntoView({block:'start'})},
   range(a){ui.range=a==='s'?a:+a;render();$$('.chart[data-c=weight]').forEach(e=>draw(e,true))},
   day(a){const n=+a;ui.day=n?add(selDay(),n):null;if(ui.day>=today())ui.day=null;if(ui.edit?.kind==='meals')cancel();render()},
