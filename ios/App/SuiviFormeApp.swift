@@ -11,6 +11,7 @@ struct SuiviFormeApp: App {
                 .ignoresSafeArea()
                 .background(Color("Fond").ignoresSafeArea())
                 .preferredColorScheme(.dark)
+                .onOpenURL { page.recevoir($0) }
         }
         .onChange(of: phase) { p in
             if p == .active { page.auPremierPlan() }

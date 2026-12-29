@@ -11,6 +11,8 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
     private var prete = false
     private var enCours = false
     private var dernier = Date.distantPast
+    private var attente: DispatchWorkItem?
+    private var recu: (String, String)?
     private let garde = DispatchQueue(label: "garde")
 
     private var lie: Bool {
@@ -63,8 +65,37 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
     }
 
     func auPremierPlan() {
-        guard lie, prete, Date().timeIntervalSince(dernier) > 300 else { return }
-        synchroniser(jours: 10, muet: true)
+        guard lie, prete else { return }
+        // Santé prévient l'app dès qu'une nouvelle donnée arrive, tant qu'elle est ouverte
+        sante.surveiller { [weak self] in self?.nouvelles() }
+        nouvelles()
+    }
+    private func nouvelles() {
+        guard lie, prete, UIApplication.shared.applicationState != .background else { return }
+        attente?.cancel()
+        let d = max(1, 60 - Date().timeIntervalSince(dernier))
+        let w = DispatchWorkItem { [weak self] in
+            guard UIApplication.shared.applicationState != .background else { return }
+            self?.synchroniser(jours: 10, muet: true)
+        }
+        attente = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + d, execute: w)
+    }
+
+    /// Fichier reçu par « Partager » ou « Ouvrir dans » (Basic-Fit, sauvegarde).
+    func recevoir(_ u: URL) {
+        let ok = u.startAccessingSecurityScopedResource()
+        defer { if ok { u.stopAccessingSecurityScopedResource() } }
+        guard let d = try? Data(contentsOf: u), d.count < 60_000_000, let t = String(data: d, encoding: .utf8) else {
+            return message("Ce fichier n’a pas pu être lu.")
+        }
+        recu = (u.lastPathComponent, t)
+        livrer()
+    }
+    private func livrer() {
+        guard prete, let r = recu else { return }
+        recu = nil
+        vue.callAsyncJavaScript("window.suiviFichier(nom,texte)", arguments: ["nom": r.0, "texte": r.1], in: nil, in: .page) { _ in }
     }
 
     private func synchroniser(jours: Int, muet: Bool) {
@@ -81,6 +112,7 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
                 self.vue.callAsyncJavaScript("window.suiviEtat(true);return await window.suiviSante(depuis,muet)",
                                              arguments: ["depuis": r.depuis, "muet": muet], in: nil, in: .page) { [weak self] _ in
                     self?.fichiers.sante = nil
+                    self?.sante.surveiller { self?.nouvelles() }
                 }
             case .failure(let e):
                 if !muet { self.message(e.localizedDescription) }
@@ -109,6 +141,10 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
             guard let d = o["d"] as? String else { return }
             garde.async { try? Data(d.utf8).write(to: Self.copie, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
         case "sante":
+            let auto = o["auto"] as? Bool == true
+            // la demande automatique ne se présente qu'une fois
+            if auto && UserDefaults.standard.bool(forKey: "santeDemandee") { return }
+            UserDefaults.standard.set(true, forKey: "santeDemandee")
             synchroniser(jours: min(max(o["jours"] as? Int ?? 30, 1), 3650), muet: false)
         case "copie":
             UIPasteboard.general.string = o["texte"] as? String
@@ -127,6 +163,7 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         prete = true
         auPremierPlan()
+        livrer()
     }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { prete = false; ouvrir() }
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

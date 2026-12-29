@@ -26,14 +26,8 @@ final class Essais: XCTestCase {
         XCTAssertTrue(contient(a, "Bienvenue").waitForExistence(timeout: 15))
         sleep(1); photo("01-bienvenue")
         a.webViews.buttons["Plus tard"].tap()
-        sleep(1); photo("02-vide")
-        a.webViews.buttons["Réglages"].tap()
-        let b = a.webViews.buttons["Connecter Apple Santé"]
-        XCTAssertTrue(b.waitForExistence(timeout: 10))
-        var k = 0
-        while !b.isHittable && k < 8 { a.swipeUp(); k += 1 }
-        photo("03-reglages")
-        b.tap(); sleep(4); photo("04-autorisation")
+        // l'autorisation doit se présenter toute seule
+        sleep(5); photo("04-autorisation")
         // la feuille d'Apple : tout activer, puis autoriser (deux pages : écriture d'essai et lecture)
         for i in 0..<4 {
             let tout = a.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Turn On All", "Tout activer", "Activer tout"])).firstMatch
@@ -43,6 +37,7 @@ final class Essais: XCTestCase {
             guard ok.waitForExistence(timeout: 4) else { break }
             ok.tap(); sleep(2)
         }
+        a.webViews.buttons["Réglages"].tap()
         if !contient(a, "Synchroniser maintenant").waitForExistence(timeout: 40) { print(a.debugDescription); photo("06-echec"); XCTFail("synchro non terminée") }
         photo("06-synchro")
         a.terminate()

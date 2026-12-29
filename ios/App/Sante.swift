@@ -60,6 +60,20 @@ final class Sante {
         }
     }
 
+    private var veille: [HKObserverQuery] = []
+    /// Prévient quand la montre, la balance ou l'iPhone ajoute une donnée.
+    func surveiller(_ f: @escaping () -> Void) {
+        guard veille.isEmpty else { return }
+        let types: [HKSampleType] = [HKQuantityType(.bodyMass), HKQuantityType(.stepCount), HKQuantityType(.restingHeartRate), HKCategoryType(.sleepAnalysis), .workoutType()]
+        veille = types.map { t in
+            HKObserverQuery(sampleType: t, predicate: nil) { _, fini, e in
+                fini()
+                if e == nil { DispatchQueue.main.async(execute: f) }
+            }
+        }
+        veille.forEach(magasin.execute)
+    }
+
     // MARK: écriture du fichier
     private func lecture(jours: Int) async throws -> Lecture {
         let cal = Calendar.current
