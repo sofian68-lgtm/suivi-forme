@@ -28,6 +28,10 @@ jobs:
           set -o pipefail
           xcodebuild archive -project SuiviForme.xcodeproj -scheme SuiviForme -configuration Release -destination 'generic/platform=iOS' -archivePath build/app.xcarchive CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tail -60 | tee -a /tmp/captures/journal.txt
           mkdir -p build/Payload && cp -R build/app.xcarchive/Products/Applications/SuiviForme.app build/Payload/
+          # signature provisoire : garde le droit d'accès à Santé pour l'outil qui signera l'installation
+          codesign -f -s - --entitlements App/SuiviForme.entitlements build/Payload/SuiviForme.app
+          codesign -d --entitlements - build/Payload/SuiviForme.app 2>&1 | grep -q healthkit
+          plutil -p build/Payload/SuiviForme.app/Info.plist > /tmp/captures/info.txt; ls -R build/Payload/SuiviForme.app | head -80 >> /tmp/captures/info.txt
           (cd build && zip -qry SuiviForme.ipa Payload)
       - uses: actions/upload-artifact@v4
         with: {name: SuiviForme-non-signee, path: ios/build/SuiviForme.ipa}
