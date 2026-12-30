@@ -2,6 +2,15 @@ import Foundation
 import HealthKit
 import CoreLocation // seulement pour lire les trajets déjà dans Santé : l'app ne demande jamais la position
 
+/// Journal des essais automatiques, absent de la version installée.
+func trace(_ t: String) {
+    #if DEBUG
+    let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("trace.txt")
+    let l = Data("\(Date()) \(t)\n".utf8)
+    if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(l); try? h.close() } else { try? l.write(to: u) }
+    #endif
+}
+
 /// Lit Apple Santé et écrit les données au format de l'export officiel d'Apple,
 /// pour que la page les relise avec le même code que le fichier export.zip.
 final class Sante {
@@ -58,13 +67,17 @@ final class Sante {
         Task {
             let r: Result<Lecture, Error>
             do {
+                trace("demande d'autorisation")
                 try await magasin.requestAuthorization(toShare: aEcrire, read: aLire)
+                trace("autorisation répondue")
                 #if DEBUG
                 try await grainesSiDemande()
+                trace("données d'essai prêtes")
                 #endif
                 r = .success(try await lecture(jours: jours))
+                trace("lecture finie")
             } catch let e as HKError where e.code == .errorDatabaseInaccessible { r = .failure(Erreur.verrou) }
-            catch { r = .failure(error) }
+            catch { trace("erreur \(error)"); r = .failure(error) }
             await MainActor.run { fin(r) }
         }
     }
