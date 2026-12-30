@@ -1,6 +1,20 @@
 import SwiftUI
 import WebKit
 
+/// La vue web prévient quand elle est en place, avec les vraies marges de l'écran.
+final class Toile: WKWebView {
+    var enPlace: (() -> Void)?
+    private func pret() { let f = enPlace; enPlace = nil; f?() }
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        if window != nil, safeAreaInsets.top > 0 { DispatchQueue.main.async { [weak self] in self?.pret() } }
+    }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.pret() } }
+    }
+}
+
 /// Affiche le site embarqué dans l'app et fait le lien avec l'iPhone :
 /// Apple Santé, partage, presse-papiers et copie de secours.
 final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -29,7 +43,8 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
         c.setURLSchemeHandler(fichiers, forURLScheme: "suivi")
         c.userContentController.add(self, name: "suivi")
         c.userContentController.addUserScript(WKUserScript(source: Self.depart(lie: lie), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        vue = WKWebView(frame: .zero, configuration: c)
+        let toile = Toile(frame: UIScreen.main.bounds, configuration: c)
+        vue = toile
         vue.navigationDelegate = self
         vue.uiDelegate = self
         vue.isOpaque = false
@@ -40,7 +55,8 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
         #if DEBUG
         if #available(iOS 16.4, *) { vue.isInspectable = true }
         #endif
-        ouvrir()
+        // la page ne se charge qu'une fois les marges connues, sinon le titre passe sous l'heure
+        toile.enPlace = { [weak self] in self?.ouvrir() }
     }
 
     private func ouvrir() {
