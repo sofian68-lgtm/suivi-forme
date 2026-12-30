@@ -12,7 +12,7 @@ concurrency:
 jobs:
   app:
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults: {run: {working-directory: ios}}
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,14 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];print(([x for k,x in L if x['name'] in('iPhone 16','iPhone 17')] or [L[-1][1]])[-1]['udid'])")
           xcrun simctl boot $ID || true; xcrun simctl bootstatus $ID -b
           D="platform=iOS Simulator,id=$ID"; O="-project SuiviForme.xcodeproj -scheme SuiviForme -derivedDataPath build/dd"
-          xcodebuild build-for-testing $O -destination "$D" CODE_SIGN_IDENTITY=- -quiet 2>&1 | tail -60 | tee -a /tmp/captures/journal.txt
+          # le Mac d'essai cale parfois : on recommence jusqu'à trois fois
+          B=1
+          for n in 1 2 3; do
+            if xcodebuild build-for-testing $O -destination "generic/platform=iOS Simulator" ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- > build/essais.log 2>&1; then B=0; break; fi
+            { echo "construction des essais, tentative $n ratée"; tail -30 build/essais.log; } | tee -a /tmp/captures/journal.txt
+          done
+          [ $B = 0 ]
+          xcrun simctl bootstatus $ID -b > /dev/null || true
           E=0
           for t in testA_Sante testB_Saisie testC_Pages; do
             if [ $t = testC_Pages ]; then xcrun simctl uninstall $ID app.suiviforme.ios; fi
