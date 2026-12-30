@@ -16,10 +16,11 @@ func trace(_ t: String) {
 final class Sante {
     struct Lecture { let xml: Data; let depuis: String }
     enum Erreur: LocalizedError {
-        case absente, verrou
+        case absente, verrou, reponse
         var errorDescription: String? {
             switch self {
             case .absente: return "Apple Santé n’est pas disponible sur cet appareil."
+            case .reponse: return "Santé n’a pas répondu. Touchez « Connecter Apple Santé » pour réessayer."
             case .verrou: return "Santé n’a pas pu être lue. Déverrouillez l’iPhone, puis réessayez."
             }
         }
@@ -68,7 +69,12 @@ final class Sante {
             let r: Result<Lecture, Error>
             do {
                 trace("demande d'autorisation")
-                try await magasin.requestAuthorization(toShare: aEcrire, read: aLire)
+                do { try await magasin.requestAuthorization(toShare: aEcrire, read: aLire) } catch {
+                    // la fenêtre d'Apple tarde parfois à la première ouverture : on la redemande une fois
+                    trace("nouvel essai, \(error)")
+                    try await Task.sleep(nanoseconds: 2_000_000_000)
+                    try await magasin.requestAuthorization(toShare: aEcrire, read: aLire)
+                }
                 trace("autorisation répondue")
                 #if DEBUG
                 try await grainesSiDemande()
@@ -77,7 +83,7 @@ final class Sante {
                 r = .success(try await lecture(jours: jours))
                 trace("lecture finie")
             } catch let e as HKError where e.code == .errorDatabaseInaccessible { r = .failure(Erreur.verrou) }
-            catch { trace("erreur \(error)"); r = .failure(error) }
+            catch { trace("erreur \(error)"); r = .failure(Erreur.reponse) }
             await MainActor.run { fin(r) }
         }
     }
