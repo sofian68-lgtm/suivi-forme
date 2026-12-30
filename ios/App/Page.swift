@@ -126,7 +126,8 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
                 self.lie = true
                 self.dernier = Date()
                 self.vue.callAsyncJavaScript("window.suiviEtat(true);return await window.suiviSante(depuis,muet)",
-                                             arguments: ["depuis": r.depuis, "muet": muet], in: nil, in: .page) { [weak self] _ in
+                                             arguments: ["depuis": r.depuis, "muet": muet], in: nil, in: .page) { [weak self] fin in
+                    trace("page \(fin)")
                     self?.fichiers.sante = nil
                     self?.sante.surveiller { self?.nouvelles() }
                 }
@@ -150,6 +151,7 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
 
     // MARK: messages de la page
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        trace("message \((m.body as? [String: Any])?["t"] ?? "?") \(m.frameInfo.isMainFrame) \(m.frameInfo.securityOrigin.protocol)")
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "suivi",
               let o = m.body as? [String: Any], let t = o["t"] as? String else { return }
         switch t {

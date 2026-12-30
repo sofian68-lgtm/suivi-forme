@@ -16,13 +16,34 @@ final class Essais: XCTestCase {
         let p = XCTAttachment(data: d, uniformTypeIdentifier: "public.png"); p.name = n; p.lifetime = .keepAlways; add(p)
     }
     private func contient(_ a: XCUIApplication, _ t: String) -> XCUIElement {
-        a.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch
+        a.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", t)).firstMatch
     }
     /// Le Mac d'essai est lent : attendre que la page soit vraiment dessinée.
     private func peinte(_ a: XCUIApplication) {
         let e = a.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Accueil' OR label CONTAINS 'Bienvenue'")).firstMatch
         XCTAssertTrue(e.waitForExistence(timeout: 90), "page vide")
         sleep(4)
+    }
+    /// La feuille d'Apple : tout activer, puis autoriser (deux pages : écriture d'essai et lecture).
+    /// Selon la version d'iOS, elle appartient à l'app ou à un service à part.
+    private func autoriser(_ a: XCUIApplication) -> Bool {
+        let hotes = [a, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")]
+        let tous = NSPredicate(format: "label IN %@", ["Turn On All", "Tout activer", "Activer tout", "Activer toutes les catégories"])
+        let oui = NSPredicate(format: "label IN %@", ["Allow", "Autoriser", "Next", "Suivant", "Continue", "Continuer"])
+        var vu = false, vide = 0, i = 0
+        while vide < 12 && i < 40 {
+            i += 1
+            var fait = false
+            for h in hotes where h.state == .runningForeground || h === a {
+                let t = h.descendants(matching: .any).matching(tous).firstMatch
+                if t.exists && t.isHittable { t.tap(); sleep(2); fait = true }
+                let b = h.buttons.matching(oui).firstMatch
+                if b.exists && b.isHittable && b.isEnabled { photo("05-autorisation-\(i)"); b.tap(); sleep(3); fait = true }
+                if fait { break }
+            }
+            if fait { vu = true; vide = 0 } else { vide += 1; if vu && vide > 3 { break }; sleep(4) }
+        }
+        return vu
     }
     override func setUp() { continueAfterFailure = false }
 
@@ -36,16 +57,12 @@ final class Essais: XCTestCase {
         XCTAssertTrue(a.webViews.buttons["Réglages"].waitForExistence(timeout: 30), "accueil non atteint")
         // l'autorisation doit se présenter toute seule
         sleep(12); photo("04-autorisation")
-        // la feuille d'Apple : tout activer, puis autoriser (deux pages : écriture d'essai et lecture)
-        for i in 0..<4 {
-            let tout = a.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Turn On All", "Tout activer", "Activer tout"])).firstMatch
-            if tout.waitForExistence(timeout: 20) { tout.tap(); sleep(1) }
-            photo("05-autorisation-\(i)")
-            let ok = a.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "Autoriser", "Next", "Suivant", "Continue", "Continuer"])).firstMatch
-            guard ok.waitForExistence(timeout: 4) else { break }
-            ok.tap(); sleep(2)
-        }
-        a.webViews.buttons["Réglages"].tap()
+        if !autoriser(a) {
+            // jamais apparue : passer par le bouton des Réglages
+            a.webViews.buttons["Réglages"].tap(); sleep(3)
+            let c = a.webViews.buttons["Connecter Apple Santé"]
+            if c.exists { c.tap(); sleep(12); photo("05-bouton"); _ = autoriser(a) }
+        } else { a.webViews.buttons["Réglages"].tap() }
         if !contient(a, "Synchroniser maintenant").waitForExistence(timeout: 120) { print(a.debugDescription); photo("06-echec"); XCTFail("synchro non terminée") }
         photo("06-synchro")
         a.terminate()
@@ -71,9 +88,11 @@ final class Essais: XCTestCase {
         let clavier = a.keyboards.firstMatch
         if clavier.exists { XCTAssertLessThan(champ.frame.maxY, clavier.frame.minY, "champ caché par le clavier") }
         champ.typeText("\n"); sleep(2); photo("11-repas")
+        let garder = a.webViews.buttons["Enregistrer ce repas"]
+        XCTAssertTrue(garder.waitForExistence(timeout: 30)); garder.tap(); sleep(4); photo("11-ticket")
         a.terminate()
         a = app("nutrition"); peinte(a)
-        XCTAssertTrue(contient(a, "Riz").waitForExistence(timeout: 60), "repas perdu après relance"); photo("12-relance")
+        XCTAssertTrue(contient(a, "Riz blanc").waitForExistence(timeout: 60), "repas perdu après relance"); photo("12-relance")
         a.terminate()
         a = app("reglages"); peinte(a)
         let e = a.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Exporter'")).firstMatch
