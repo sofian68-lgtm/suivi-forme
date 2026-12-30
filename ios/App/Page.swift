@@ -114,7 +114,7 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
         vue.callAsyncJavaScript("window.suiviFichier(nom,texte)", arguments: ["nom": r.0, "texte": r.1], in: nil, in: .page) { _ in }
     }
 
-    private func synchroniser(jours: Int, muet: Bool) {
+    private func synchroniser(jours: Int, muet: Bool, auto: Bool = false) {
         guard !enCours else { return }
         enCours = true
         sante.lire(jours: jours) { [weak self] resultat in
@@ -132,7 +132,9 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
                     self?.sante.surveiller { self?.nouvelles() }
                 }
             case .failure(let e):
-                if !muet { self.message(e.localizedDescription) }
+                // demande automatique sans réponse : elle reviendra à la prochaine ouverture
+                if auto { UserDefaults.standard.set(false, forKey: "santeDemandee") }
+                else if !muet { self.message(e.localizedDescription) }
             }
         }
     }
@@ -163,7 +165,7 @@ final class Page: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate
             // la demande automatique ne se présente qu'une fois
             if auto && UserDefaults.standard.bool(forKey: "santeDemandee") { return }
             UserDefaults.standard.set(true, forKey: "santeDemandee")
-            synchroniser(jours: min(max(o["jours"] as? Int ?? 30, 1), 3650), muet: false)
+            synchroniser(jours: min(max(o["jours"] as? Int ?? 30, 1), 3650), muet: false, auto: auto)
         case "copie":
             UIPasteboard.general.string = o["texte"] as? String
         case "partage":
