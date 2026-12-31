@@ -599,6 +599,7 @@ dialog::backdrop{background:none}dialog,.voile{will-change:transform,opacity;-we
 [data-tab=accueil] .s7 .btn:not(.p){background:#ffffff2b;color:#fff;border-color:#ffffff4d}
 [data-mode=light]:is([data-tab=accueil].bas,[data-tab=reglages]) body::before{content:'';position:fixed;z-index:4;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px)*1.05);background:linear-gradient(#1b1f2ae6 60%,#1b1f2a00);pointer-events:none}
 :root:is([data-tab=courses],[data-tab=sang],[data-tab=suite]) body:before,:root:is([data-tab=courses],[data-tab=sang],[data-tab=suite]) body:after{transition:opacity .22s}[data-vt=ouvre] body:before,[data-vt=ouvre] body:after{opacity:0;transition:none}
+/* app installée sur iPhone : une page plus courte que l’écran ferait remonter la barre de la hauteur de l’encoche */@media (display-mode:standalone){body{min-height:calc(100% + max(1px,env(safe-area-inset-top,0px)))}}
 dialog h2:focus{outline:0}
 </style>
 </head>
@@ -1679,30 +1680,39 @@ function zCopieV(e,r,at){const her=!e.classList.contains('tl')&&e.closest('.hero
   X.forEach((x,i)=>{if(x.id){const v='z'+x.id;Y[i].id=v;for(const n of Y)for(const a of[...n.attributes||[]])if(a.value.includes('#'+x.id+')')||a.value==='#'+x.id)n.setAttribute(a.name,a.value.replaceAll('#'+x.id,'#'+v))}if(x.tagName==='CANVAS')try{Y[i].width=x.width;Y[i].height=x.height;Y[i].getContext('2d').drawImage(x,0,0)}catch(_){}});return[R,A]}
 /* ressort sans rebond, comme sur iPhone : [avancement de 0 à 1] */
 const zRessort=(n,k)=>{const f=t=>1-(1+k*t)*Math.exp(-k*t),z=f(1);return[...Array(n+1)].map((_,i)=>f(i/n)/z)};
+/* double d’un écran encore affiché : mêmes éléments, mêmes réglages, l’original reste en place */
+function zDouble(p){const I=new Map,k=p.k.map(n=>{const c=n.cloneNode(true);if(n.querySelectorAll){I.set(n,c);const X=n.querySelectorAll('*'),Y=c.querySelectorAll('*');X.forEach((x,i)=>{I.set(x,Y[i]);if(x.tagName==='CANVAS')try{Y[i].width=x.width;Y[i].height=x.height;Y[i].getContext('2d').drawImage(x,0,0)}catch(_){}})}return c}),de=e=>I.get(e);
+  return{...p,k,de,loin:p.loin.map(([e,l,h])=>[de(e),l,h]).filter(x=>x[0]),F:p.F.map(([e,q])=>[de(e),q]),A:p.A.map(a=>[de(a[0]),...a.slice(1)])}}
 function morph(b,run,ferme){
   VOL?.();const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))ae.blur();
   if(calm||document.hidden||$('dialog').open||b?.closest('.dock')||!main.getAnimations||!main.attachShadow)return run();
   const R=document.documentElement,sc=$('#zsc'),si=$('#zsi'),t0=ui.tab,P=zPhoto(),W=R.clientWidth,H=innerHeight,N=[],T=[];
   let fini=0,cache=null,yf=null;const mes=e=>{const q=e.getBoundingClientRect(),h=e.closest('.hero-map'),f=h?.nextElementSibling?.getBoundingClientRect(),bas=h&&f&&f.top>q.top+80&&f.top<q.bottom?f.top:q.bottom;FD=fond(h||e);if(h)FD=['#3d0522','none'];return[{left:q.left,top:q.top,width:q.width,height:bas-q.top,plein:q.height},h?0:parseFloat(getComputedStyle(e).borderTopLeftRadius)||18]};
   let FD;/* dernière couleur du dégradé de la vignette, sous elle */const sombre=f=>(f[1].match(/rgba?\([^)]*\)/g)||[f[0]]).at(-1);let r,rd,cp;if(!ferme){[r,rd]=mes(b);cp=zCopieV(b,r,P.at)}
-  bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return;
-  $('.enter',main)?.classList.remove('enter');
-  const stop=()=>{if(fini)return;fini=1;VOL=null;T.forEach(clearTimeout);N.forEach(n=>n.remove());sc.removeAttribute('style');si.removeAttribute('style');sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());if(cache)cache.style.visibility='';delete R.dataset.vt;if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
-  VOL=stop;R.dataset.vt=ferme?'ferme':'ouvre';
-  const peint=f=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!fini)f()})),va=(e,k,ms)=>e.animate(k,{duration:ms,easing:'linear',fill:'both'});
+  if(ferme){bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return;$('.enter',main)?.classList.remove('enter')}
+  const stop=()=>{if(fini)return;fini=1;VOL=null;T.forEach(clearTimeout);N.forEach(n=>n.remove());sc.removeAttribute('style');si.removeAttribute('style');sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());if(cache)cache.style.visibility='';document.body.style.minHeight='';delete R.dataset.vt;if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
+  VOL=stop;if(ferme)R.dataset.vt='ferme';
+  const images=(n,f)=>requestAnimationFrame(()=>{if(!fini)n>1?images(n-1,f):f()}),peint=f=>images(2,f),va=(e,k,ms)=>e.animate(k,{duration:ms,easing:'linear',fill:'both'});
   /* k va de 0 (vignette) à 1 (plein écran) ; dehors = la carte coupée en bas, dedans = son contenu calé en haut */
   const cadre=(dh,dd,rd)=>{const s=r.width/W,q=Math.min(60,rd/s)+'px';for(const e of[dh,dd])e.style.cssText+=`;overflow:hidden;border-radius:${q};transform-origin:0 0;will-change:transform`;
     return K=>{const a=[],c=[];for(const k of K){const z=s+(1-s)*k,x=r.left*(1-k),y=r.top*(1-k),h=r.height+(H-r.height)*k,d=Math.max(0,H-h/z);a.push({transform:`translate3d(${x}px,${y+h-H*z}px,0) scale(${z})`});c.push({transform:`translate3d(0,${d}px,0)`})}return[a,c]}};
   const boite=(c,p)=>{const d=document.createElement('div');d.className=c;(p||document.body).append(d);return d};
   if(!ferme){
-    /* dessous : l’accueil tel qu’il était ; dessus : le nouvel écran, vivant */
-    const[u,us]=zIsole('vol zu0'),A=zPose(P),[t,ts]=zIsole('vol zu2'),vo=document.createElement('div');vo.className='vovo';const cl=document.createElement('div');cl.className='znet';cl.append(A);us.append(cl);
+    /* 1. la copie de l’accueil et celle de la vignette se posent sur l’accueil, identiques : rien ne se voit.
+          L’iPhone peint les calques une à trois images après les avoir reçus ; tant que ce n’est pas fait, le vrai accueil reste dessous. */
+    const Q=zDouble(P),[u,us]=zIsole('vol zu0'),A=zPose(Q),[t,ts]=zIsole('vol zu2'),vo=document.createElement('div');vo.className='vovo';const cl=document.createElement('div');cl.className='znet';cl.append(A);us.append(cl);
     const dh=boite('ztot',ts),dd=boite('ztot',dh),co=boite('ztot',dd);for(const e of[dh,dd])e.style.cssText=`width:${W}px;height:${H}px`;co.style.cssText=`width:${W}px;height:${H}px;overflow:hidden;will-change:opacity;background:${sombre(FD)}`;cp[0].style.transformOrigin='0 0';cp[0].style.transform=`scale(${W/r.width})`;co.append(cp[0]);
-    vo.style.cssText='position:absolute;inset:0;background:#08090c;opacity:0;will-change:opacity';us.append(vo);N.push(u,t);document.body.append(u,t);if(!b.closest('.hero-map'))b.style.visibility='hidden';zRemet(A,P.A);zRemet(cp[0],cp[1]);
-    const y1=scrollY,f=fond(document.body),hp=R.scrollHeight;yf=y1;
-    sc.style.cssText='position:fixed;inset:0;z-index:7';si.style.cssText=`position:absolute;inset:0;background:${f[1]==='none'?f[0]:f[1]+' 0 0/100% '+hp+'px no-repeat '+f[0]}`;si.scrollTop=y1;
-    const g1=cadre(sc,si,rd),g2=cadre(dh,dd,rd),K=zRessort(28,7.2),[a1,c1]=g1(K),[a2,c2]=g2(K);sc.style.transform=a1[0].transform;si.style.transform=c1[0].transform;dh.style.transform=a2[0].transform;dd.style.transform=c2[0].transform;
-    peint(()=>{const D=440;va(sc,a1,D);va(si,c1,D);va(dh,a2,D);va(dd,c2,D);va(vo,[{opacity:0},{opacity:.5}],260);co.animate([{opacity:1},{opacity:0}],{duration:120,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30))});return}
+    vo.style.cssText='position:absolute;inset:0;background:#08090c;opacity:0;will-change:opacity';us.append(vo);N.push(u,t);
+    const K=zRessort(28,7.2),[a2,c2]=cadre(dh,dd,rd)(K);dh.style.transform=a2[0].transform;dd.style.transform=c2[0].transform;document.body.append(u,t);zRemet(A,Q.A);zRemet(cp[0],cp[1]);
+    images(3,()=>{
+      /* 2. le vrai écran se prépare dessous, à la place exacte de la vignette. La page garde sa hauteur : trop courte, iOS remonterait la barre. */
+      bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return stop();
+      $('.enter',main)?.classList.remove('enter');R.dataset.vt='ouvre';
+      const y1=scrollY,f=fond(document.body),hp=R.scrollHeight;yf=y1;document.body.style.minHeight=Math.max(hp,H+1)+'px';
+      sc.style.cssText='position:fixed;inset:0;z-index:7';si.style.cssText=`position:absolute;inset:0;background:${f[1]==='none'?f[0]:f[1]+' 0 0/100% '+hp+'px no-repeat '+f[0]}`;si.scrollTop=y1;if(Math.abs(scrollY-y1)>1)scrollTo({top:y1,behavior:'instant'});
+      const[a1,c1]=cadre(sc,si,rd)(K);sc.style.transform=a1[0].transform;si.style.transform=c1[0].transform;
+      /* 3. tout est peint : le mouvement part */
+      images(4,()=>{const D=440,z=Q.de(b);if(z&&!b.closest('.hero-map'))z.style.visibility='hidden';va(sc,a1,D);va(si,c1,D);va(dh,a2,D);va(dd,c2,D);va(vo,[{opacity:0},{opacity:.5}],260);co.animate([{opacity:1},{opacity:0}],{duration:120,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30))})});return}
   /* dessus : l’écran quitté, tel qu’il était ; dessous : l’accueil, vivant */
   const o=ui.org,lu=o&&o.t===t0;if(lu&&o.d===ui.tab&&Math.abs(scrollY-o.y)>2)scrollTo({top:o.y,behavior:'instant'});
   let e=lu||t0==='poids'?origine(t0,o):null;if(e){const q=e.getBoundingClientRect();if(q.bottom<90||q.top>H-130)e=null}
