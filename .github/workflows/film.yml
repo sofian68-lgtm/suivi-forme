@@ -24,6 +24,7 @@ jobs:
           mkdir -p /tmp/captures build
           xcodebuild -version | tee /tmp/captures/journal.txt
       - name: Essais sur simulateur
+        timeout-minutes: 25
         run: |
           set -o pipefail
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];print(([x for k,x in L if x['name'] in('iPhone 16','iPhone 17')] or [L[-1][1]])[-1]['udid'])")
@@ -34,7 +35,7 @@ jobs:
           SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios; sleep 45; xcrun simctl terminate $ID app.suiviforme.ios; sleep 3
           xcrun simctl io $ID recordVideo --codec=h264 --force /tmp/captures/film.mp4 > /tmp/captures/film.txt 2>&1 & V=$!
           sleep 4; SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios
-          sleep 75; xcrun simctl io $ID screenshot /tmp/captures/mesures.png; sleep 1; kill -INT $V; wait $V || true; ls -la /tmp/captures
+          sleep 60; for i in 1 2 3 4 5 6; do xcrun simctl io $ID screenshot /tmp/captures/mesures-$i.png; sleep 12; done; sleep 1; kill -INT $V; sleep 12; kill -9 $V 2>/dev/null || true; ls -la /tmp/captures
       - name: Déposer les captures d'essai
         if: always() && github.ref_name != 'main'
         run: |
