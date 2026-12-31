@@ -1663,10 +1663,11 @@ const zIsole=c=>{const h=document.createElement('div');h.className=c;h.setAttrib
 function zRacine(at,w,h,y){const R=document.createElement('div'),B=document.createElement('div'),M=document.createElement('main');for(const[k,v]of at)R.setAttribute(k,v);R.classList.add('zR');R.dataset.vt='1';B.className='zB';R.style.cssText+=`;position:absolute;left:0;top:${-y}px;width:${w}px;height:${h}px;min-height:0;margin:0;overflow:visible`;B.style.cssText=`min-height:${h}px;box-sizing:border-box;margin:0`;R.append(B);B.append(M);return[R,B,M]}
 /* photo d’un écran : ses éléments, l’instant de ses animations, ce qui est hors de vue */
 function zPhoto(){const R=document.documentElement,A=[];for(const a of main.getAnimations?.({subtree:true})||[])try{A.push([a.effect.target,a.effect.pseudoElement,a.animationName,a.currentTime])}catch(_){}
-  const loin=$$('.tl,.card,.hero-map,.grid>*,main>*',main.parentNode).filter(e=>{const r=e.getBoundingClientRect();return r.height&&(r.bottom<0||r.top>innerHeight)});
+  const loin=[],hv=e=>{const r=e.getBoundingClientRect();return r.height&&(r.bottom<0||r.top>innerHeight)?[e,e.offsetWidth,e.offsetHeight]:0};
+  for(const e of $$('main>*,main>*>*,.tl,.card',main.parentNode)){if(loin.some(x=>x[0].contains(e)))continue;const q=hv(e);q&&loin.push(q)}
   return{at:[...R.attributes].map(a=>[a.name,a.value]),w:R.clientWidth,h:R.scrollHeight,y:scrollY,k:[...main.childNodes],A,loin}}
 const zRemet=(n,A)=>{for(const a of n.getAnimations?.({subtree:true})||[])try{const q=a.effect,m=A.find(x=>x[0]===q.target&&x[2]===a.animationName&&x[1]===q.pseudoElement);if(m)a.currentTime=m[3];else if(q.getComputedTiming().iterations!==Infinity)a.finish()}catch(_){}};
-function zPose(p){const[R,B,M]=zRacine(p.at,p.w,p.h,p.y);p.loin.forEach(e=>e.classList.add('zloin'));p.k.forEach(n=>n.classList?.remove('enter'));M.append(...p.k);
+function zPose(p){const[R,B,M]=zRacine(p.at,p.w,p.h,p.y);/* hors de l’écran : une boîte vide de même taille, Safari n’a plus à la calculer */p.loin.forEach(([e,l,h])=>{if(e.namespaceURI!==main.namespaceURI)return;e.replaceChildren();e.classList.add('zloin');e.style.cssText+=`;box-sizing:border-box;width:${l}px!important;height:${h}px!important;min-height:0!important;max-height:none!important;padding:0!important`});p.k.forEach(n=>n.classList?.remove('enter'));M.append(...p.k);
   /* Safari n’affiche plus un canvas qu’on a déplacé : une copie neuve prend sa place */
   for(const x of $$('canvas',M)){const n=x.cloneNode(false);n.width=x.width;n.height=x.height;try{n.getContext('2d').drawImage(x,0,0)}catch(_){}x.replaceWith(n)}return R}
 /* copie de la vignette, au même instant de ses animations */
