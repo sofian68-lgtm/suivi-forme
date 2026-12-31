@@ -24,6 +24,14 @@ class S(http.server.BaseHTTPRequestHandler):
                 try:subprocess.run(['screencapture','-x','-t','jpg',f'{OUT}/{a}.jpg'],timeout=45)
                 except Exception as e:J.write('photo écran '+str(e)+'\n')
             return s.rep()
+        if p=='/rafale':
+            def tire(n):
+                for i in range(4):
+                    time.sleep(3);d=time.time()
+                    try:subprocess.run(['screencapture','-x','-t','jpg',f'{OUT}/{n}-{i}.jpg'],timeout=30)
+                    except Exception as e:J.write('rafale '+str(e)[:60]+'\n')
+                    J.write(f'{n}-{i} prise en {time.time()-d:.1f} s\n')
+            threading.Thread(target=tire,args=(a,),daemon=True).start();return s.rep()
         if p=='/film':
             if a=='on':V=subprocess.Popen(['xcrun','simctl','io',ID,'recordVideo','--codec=h264','--force',OUT+'/film.mp4'],stderr=subprocess.DEVNULL);time.sleep(3)
             elif V:
