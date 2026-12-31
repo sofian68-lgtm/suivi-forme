@@ -27,11 +27,10 @@ jobs:
           xcrun simctl openurl $ID https://example.com || true; sleep 25
           open -a Simulator; sleep 60
           xcrun simctl openurl $ID http://127.0.0.1:1/ || true; sleep 20
-          python3 banc/banc.py $ID /tmp/captures 700 mesure.js || true
-          python3 banc/banc.py $ID /tmp/captures 400 mesure.js || true
+          python3 banc/banc.py $ID /tmp/captures 900 variantes.js || true
       - name: Déposer
         if: always()
         run: |
-          xcrun simctl shutdown all || true; cd /tmp/captures; ls | wc -l
+          killall -9 Simulator com.apple.CoreSimulator.CoreSimulatorService || true; cd /tmp/captures; ls | wc -l
           git init -q -b banc-${{ matrix.mac }} && git add -A && git -c user.name=essais -c user.email=essais@users.noreply.github.com commit -qm "Banc iPhone"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" banc-${{ matrix.mac }}
