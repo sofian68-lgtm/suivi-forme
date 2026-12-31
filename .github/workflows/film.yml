@@ -29,22 +29,12 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];print(([x for k,x in L if x['name'] in('iPhone 16','iPhone 17')] or [L[-1][1]])[-1]['udid'])")
           xcrun simctl boot $ID || true; xcrun simctl bootstatus $ID -b
           D="platform=iOS Simulator,id=$ID"; O="-project SuiviForme.xcodeproj -scheme SuiviForme -derivedDataPath build/dd"
-          # le Mac d'essai cale parfois : on recommence jusqu'à trois fois
-          B=1
-          for n in 1 2 3; do
-            if xcodebuild build-for-testing $O -destination "generic/platform=iOS Simulator" ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- > build/essais.log 2>&1; then B=0; break; fi
-            { echo "construction des essais, tentative $n ratée"; tail -30 build/essais.log; } | tee -a /tmp/captures/journal.txt
-          done
-          [ $B = 0 ]
-          xcrun simctl bootstatus $ID -b > /dev/null || true
-          E=0
-          t=testD_Vignettes
+          xcodebuild build $O -destination "generic/platform=iOS Simulator" ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- > build/essais.log 2>&1 || { tail -40 build/essais.log; exit 1; }
+          A=$(find build/dd -name SuiviForme.app -path '*simulator*' | head -1); xcrun simctl install $ID "$A"
+          SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios; sleep 45; xcrun simctl terminate $ID app.suiviforme.ios; sleep 3
           xcrun simctl io $ID recordVideo --codec=h264 --force /tmp/captures/film.mp4 > /tmp/captures/film.txt 2>&1 & V=$!
-          xcodebuild test-without-building $O -destination "$D" -only-testing:Essais/Essais/$t > build/$t.log 2>&1 || E=1
-          kill -INT $V; wait $V || true
-          grep -E "error:|Test Case.*(passed|failed)|OUVRE|FERME|ABSENTE" build/$t.log | tail -40 | tee -a /tmp/captures/journal.txt
-          tail -200 build/$t.log > /tmp/captures/$t.txt; ls -la /tmp/captures/film.mp4
-          exit $E
+          sleep 4; SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios
+          sleep 75; xcrun simctl io $ID screenshot /tmp/captures/mesures.png; sleep 1; kill -INT $V; wait $V || true; ls -la /tmp/captures
       - name: Déposer les captures d'essai
         if: always() && github.ref_name != 'main'
         run: |
