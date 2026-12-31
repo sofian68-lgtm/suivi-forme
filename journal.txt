@@ -1,0 +1,4 @@
+Xcode 16.4
+Build version 16F6
+/Users/runner/work/suivi-forme/suivi-forme/ios/Tests/Essais.swift:122: error: -[Essais.Essais testD_Vignettes] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[Essais.Essais testD_Vignettes]' failed (171.730 seconds).
