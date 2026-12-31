@@ -602,7 +602,8 @@ dialog::backdrop{background:none}dialog,.voile{will-change:transform,opacity;-we
 :root:is([data-tab=courses],[data-tab=sang],[data-tab=suite]) body:before,:root:is([data-tab=courses],[data-tab=sang],[data-tab=suite]) body:after{transition:opacity .22s}[data-vt=ouvre] body:before,[data-vt=ouvre] body:after{opacity:0;transition:none}
 /* app installée sur iPhone : une page plus courte que l’écran ferait remonter la barre de la hauteur de l’encoche */@media (display-mode:standalone){body{min-height:calc(100% + max(1px,env(safe-area-inset-top,0px)))}}
 
-.zelan{position:fixed;left:0;top:0;width:48px;height:48px;overflow-y:scroll;z-index:-1;pointer-events:none;scrollbar-width:none;contain:strict}.zelan::-webkit-scrollbar{display:none}.zelan i{display:block;height:9000px}
+/* pendant le mouvement, la barre du bas ne se redessine pas : seule sa pastille glisse, portée par la puce graphique */
+[data-vt] .dock button,[data-vt] .dock svg{transition:none}[data-vt] .dock .th{will-change:transform;transition-property:transform}
 dialog h2:focus{outline:0}
 </style>
 </head>
@@ -1628,7 +1629,7 @@ function tampon(){const t=today();if(dd(t).gym>0)return mutate('Tampon retiré.'
 
 /* ── Ce qui bouge : une seule boucle, arrêtée quand rien n’est à l’écran ── */
 const bou={raf:0,an:-.62,dr:null,ha:.5,hd:null,ph:0,hv:0,last:0};
-function image(n){if(document.documentElement.dataset.vt&&bou.vt++){bou.last=performance.now();bou.raf=requestAnimationFrame(image);return}bou.raf=0;const dt=Math.min(.05,(n-bou.last)/1000);bou.last=n;let on=false;const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
+function image(n){if(document.documentElement.dataset.vt&&bou.vt++){bou.raf=0;return}bou.raf=0;const dt=Math.min(.05,(n-bou.last)/1000);bou.last=n;let on=false;const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
   const tp=$('#tp');if(tp){on=true;if(vis(tp)){if(bou.dr===null&&!calm)bou.an+=.21*dt;const w=eqCur();if(w)tp.innerHTML=dessin(bou.an,w)}}
   const tt=$('#tt');if(tt){on=true;if(!calm&&vis(tt)&&(bou.im^=1)){bou.at=(bou.at??-.62)+.009;const l=recent().find(w=>w.date<=today());if(l)tt.innerHTML=dessin(bou.at,l,150,136,.4,0)}}
   const hc=$('#hc'),hm=$('#hm');if(hc||hm){on=true;const w=hc&&ui.vif?recent().find(w=>w.x?.hr):null,b=w?w.x.hr[0]:62;bou.ph=(bou.ph+dt*b/60)%1;bou.hv+=dt;const p=calm?0:pulse(bou.ph);if(hc)heart(hc,p,bou.hd===null&&!calm?bou.ha+.35*Math.sin(bou.hv*.7):bou.ha);else if(calm||vis(hm))heart(hm,p,.45)}
@@ -1686,10 +1687,10 @@ function zCopieV(e,r,at){const her=!e.classList.contains('tl')&&e.closest('.hero
 /* ressort sans rebond, comme sur iPhone : [avancement de 0 à 1] */
 /* un double zéro au début : l’iPhone reçoit le mouvement avant qu’il ne bouge, la première image n’est jamais répétée */
 const zRessort=(n,k)=>{const f=t=>1-(1+k*t)*Math.exp(-k*t),z=f(1);return[0,...[...Array(n+1)].map((_,i)=>f(i/n)/z)]};
-/* L’iPhone limite les animations d’une page à 60 images par seconde, mais pas le défilement, confié au système.
-   Un défilement invisible, le temps du mouvement, l’invite à passer à 120. Sans effet ailleurs. */
-let ZEL=null;const zElan=ms=>{if(!ZEL){ZEL=document.createElement('div');ZEL.className='zelan';ZEL.setAttribute('aria-hidden','true');ZEL.inert=true;ZEL.append(document.createElement('i'));document.body.append(ZEL)}
-  const f=performance.now()+ms,g=()=>{try{ZEL.scrollTo({top:ZEL.scrollTop>4e3?0:8e3,behavior:'smooth'})}catch(_){}clearTimeout(ZEL.t);const r=f-performance.now();ZEL.t=setTimeout(r>200?g:()=>ZEL.scrollTo({top:0,behavior:'instant'}),Math.min(200,Math.max(0,r)))};g()};
+/* Pendant le mouvement, la page ne fait plus rien : la puce graphique l’anime seule, jusqu’à 120 images par seconde.
+   Tout ce qui bouge dans l’écran est mis en pause, puis repart à l’arrivée. Ce qui serait invisible au départ est montré tout de suite. */
+let ZTE=new Set;const zTient=()=>{for(const a of document.getAnimations())try{const q=a.effect,e=q.target;if(a.playState!=='running'||!e||e.id==='zsc'||e.id==='zsi'||e.closest('.dock,.vol,dialog'))continue;if(q.getComputedTiming().iterations!==Infinity&&q.getKeyframes().some(k=>k.opacity==='0')&&+getComputedStyle(e,q.pseudoElement||null).opacity<.5){a.finish();continue}a.pause();ZTE.add(a)}catch(_){}for(const v of $$('.vol',document))for(const a of v.shadowRoot.getAnimations())if(a.animationName)a.pause()},
+  zLache=()=>{const L=ZTE;ZTE=new Set;for(const a of L)try{if(a.playState==='paused'&&a.effect.target.isConnected)a.play()}catch(_){}anime()};
 /* double d’un écran encore affiché : mêmes éléments, mêmes réglages, l’original reste en place */
 function zDouble(p){const I=new Map,k=p.k.map(n=>{const c=n.cloneNode(true);if(n.querySelectorAll){I.set(n,c);const X=n.querySelectorAll('*'),Y=c.querySelectorAll('*');X.forEach((x,i)=>{I.set(x,Y[i]);if(x.tagName==='CANVAS')try{Y[i].width=x.width;Y[i].height=x.height;Y[i].getContext('2d').drawImage(x,0,0)}catch(_){}})}return c}),de=e=>I.get(e);
   return{...p,k,de,loin:p.loin.map(([e,l,h])=>[de(e),l,h]).filter(x=>x[0]),F:p.F.map(([e,q])=>[de(e),q]),A:p.A.map(a=>[de(a[0]),...a.slice(1)])}}
@@ -1700,8 +1701,8 @@ function morph(b,run,ferme){
   let fini=0,cache=null,yf=null;const mes=e=>{const q=e.getBoundingClientRect(),h=e.closest('.hero-map'),f=h?.nextElementSibling?.getBoundingClientRect(),bas=h&&f&&f.top>q.top+80&&f.top<q.bottom?f.top:q.bottom;FD=fond(h||e);if(h)FD=['#3d0522','none'];return[{left:q.left,top:q.top,width:q.width,height:bas-q.top,plein:q.height},h?0:parseFloat(getComputedStyle(e).borderTopLeftRadius)||18]};
   let FD;/* dernière couleur du dégradé de la vignette, sous elle */const sombre=f=>(f[1].match(/rgba?\([^)]*\)/g)||[f[0]]).at(-1);let r,rd,cp;if(!ferme){[r,rd]=mes(b);cp=zCopieV(b,r,P.at)}
   if(ferme){bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return;$('.enter',main)?.classList.remove('enter')}
-  const stop=()=>{if(fini)return;fini=1;VOL=null;T.forEach(clearTimeout);N.forEach(n=>n.remove());sc.removeAttribute('style');si.removeAttribute('style');sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());if(cache)cache.style.visibility='';document.body.style.minHeight='';delete R.dataset.vt;if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
-  VOL=stop;zElan(ferme?560:640);if(ferme)R.dataset.vt='ferme';
+  const stop=()=>{if(fini)return;fini=1;VOL=null;T.forEach(clearTimeout);N.forEach(n=>n.remove());sc.removeAttribute('style');si.removeAttribute('style');sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());if(cache)cache.style.visibility='';document.body.style.minHeight='';delete R.dataset.vt;zLache();if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
+  VOL=stop;if(ferme)R.dataset.vt='ferme';
   const images=(n,f)=>requestAnimationFrame(()=>{if(!fini)n>1?images(n-1,f):f()}),peint=f=>images(2,f),va=(e,k,ms)=>e.animate(k,{duration:ms,easing:'linear',fill:'both'});
   /* k va de 0 (vignette) à 1 (plein écran) ; dehors = la carte coupée en bas, dedans = son contenu calé en haut */
   const cadre=(dh,dd,rd)=>{const s=r.width/W,q=Math.min(60,rd/s)+'px';for(const e of[dh,dd])e.style.cssText+=`;overflow:hidden;border-radius:${q};transform-origin:0 0;will-change:transform`;
@@ -1718,12 +1719,12 @@ function morph(b,run,ferme){
     images(3,()=>{
       /* 2. le vrai écran se prépare dessous, à la place exacte de la vignette. La page garde sa hauteur : trop courte, iOS remonterait la barre. */
       bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return stop();
-      $('.enter',main)?.classList.remove('enter');R.dataset.vt='ouvre';
+      $('.enter',main)?.classList.remove('enter');R.dataset.vt='ouvre';zTient();
       const y1=scrollY,f=fond(document.body),hp=R.scrollHeight;yf=y1;document.body.style.minHeight=Math.max(hp,H+1)+'px';
       sc.style.cssText='position:fixed;inset:0;z-index:7';si.style.cssText=`position:absolute;inset:0;background:${f[1]==='none'?f[0]:f[1]+' 0 0/100% '+hp+'px no-repeat '+f[0]}`;si.scrollTop=y1;if(Math.abs(scrollY-y1)>1)scrollTo({top:y1,behavior:'instant'});
       const[a1,c1]=cadre(sc,si,rd)(K);sc.style.transform=a1[0].transform;si.style.transform=c1[0].transform;
       /* 3. tout est peint : le mouvement part */
-      images(2,()=>{const D=520,z=Q.de(b);if(z&&!b.closest('.hero-map'))z.style.visibility='hidden';va(sc,a1,D);va(si,c1,D);va(dh,a2,D);va(dd,c2,D);va(vo,[{opacity:0},{opacity:.5}],260);co.animate([{opacity:1},{opacity:0}],{duration:95,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30))})});return}
+      images(2,()=>{zTient();T.push(setTimeout(zTient,45));const D=520,z=Q.de(b);if(z&&!b.closest('.hero-map'))z.style.visibility='hidden';va(sc,a1,D);va(si,c1,D);va(dh,a2,D);va(dd,c2,D);va(vo,[{opacity:0},{opacity:.5}],260);co.animate([{opacity:1},{opacity:0}],{duration:95,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30))})});return}
   /* dessus : l’écran quitté, tel qu’il était ; dessous : l’accueil, vivant */
   const o=ui.org,lu=o&&o.t===t0;if(lu&&o.d===ui.tab&&Math.abs(scrollY-o.y)>2)scrollTo({top:o.y,behavior:'instant'});
   let e=lu||t0==='poids'?origine(t0,o):null;if(e){const q=e.getBoundingClientRect();if(q.bottom<90||q.top>H-130)e=null}
@@ -1733,9 +1734,9 @@ function morph(b,run,ferme){
   for(const a of main.getAnimations({subtree:true}))try{const q=a.effect;if(q.getComputedTiming().iterations!==Infinity)a.finish();else if(q.target.closest('.tl')&&q.getTiming().duration>0)a.currentTime=q.getTiming().duration*.45}catch(_){}
     [r,rd]=mes(e);cp=zCopieV(e,r,[...R.attributes].map(a=>[a.name,a.value]));const co=boite('ztot',dd);co.style.cssText=`width:${W}px;height:${H}px;overflow:hidden;opacity:0;will-change:opacity;background:${sombre(FD)}`;cp[0].style.transformOrigin='0 0';cp[0].style.transform=`scale(${W/r.width})`;co.append(cp[0]);zRemet(cp[0],cp[1]);if(!e.closest('.hero-map')){cache=e;e.style.visibility='hidden'}
     const g=cadre(dh,dd,rd),[a,c]=g(zRessort(48,7).map(x=>1-x));dh.style.transform=a[0].transform;
-    peint(()=>{const D=480;va(dh,a,D);va(dd,c,D);va(vo,[{opacity:.5},{opacity:0}],300);co.animate([{opacity:0},{opacity:0,offset:.56},{opacity:1}],{duration:215,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30));
+    zTient();peint(()=>{zTient();T.push(setTimeout(zTient,45));const D=480;va(dh,a,D);va(dd,c,D);va(vo,[{opacity:.5},{opacity:0}],300);co.animate([{opacity:0},{opacity:0,offset:.56},{opacity:1}],{duration:215,easing:'linear',fill:'both'});T.push(setTimeout(stop,D+30));
       const cv=$$('canvas',e),cz=[...cp[0].querySelectorAll('canvas')];if(cv.length)T.push(setTimeout(()=>cv.forEach((x,i)=>{const y=cz[i];y.width=x.width;y.height=x.height;try{y.getContext('2d').drawImage(x,0,0)}catch(_){}}),70))})}
-setTimeout(()=>{zFeuille();calm||zElan(0)},1800);
+setTimeout(zFeuille,1800);
 const trans=(b,run)=>{const d=b.closest('.dock');if(d&&b.dataset.act==='go'&&b.dataset.arg==='accueil'&&origine0(ui.tab)){if(ui.org?.t===ui.tab&&ui.org.d==='accueil'&&history.state?.d===1&&!$('dialog').open){ui.retour=1;setTimeout(()=>ui.retour=0,600);return history.back()}return morph(null,run,1)}if(!d)ui.org={t:b.dataset.act==='go'||b.dataset.act==='ouvre'?b.dataset.arg:b.dataset.act,a:b.dataset.act,g:b.dataset.arg||'',d:ui.tab,y:scrollY};else if(b.dataset.act==='go')ui.org=null;if(!d&&b.dataset.act==='go'&&ui.tab==='accueil'){const r=run;run=()=>{try{history.pushState({d:1},'','#'+b.dataset.arg)}catch(e){}r()}}morph(b,run)};
 const origine0=t=>SOUS.includes(t)||t==='poids'||t==='nutrition';
 
