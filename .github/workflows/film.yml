@@ -2,43 +2,33 @@ name: Film des vignettes
 on:
   push:
     branches: [application-ios-film]
-    paths: [ios/**, index.html, .github/workflows/ios.yml]
-  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: film-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  app:
-    runs-on: macos-15-intel
-    timeout-minutes: 90
-    defaults: {run: {working-directory: ios}}
+  banc:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-14, macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Préparer
+      - name: Banc
+        timeout-minutes: 35
         run: |
-          python3 outils/embarquer.py
-          brew install xcodegen
-          xcodegen generate
-          mkdir -p /tmp/captures build
-          xcodebuild -version | tee /tmp/captures/journal.txt
-      - name: Essais sur simulateur
-        timeout-minutes: 25
+          mkdir -p /tmp/captures; sysctl -n machdep.cpu.brand_string hw.ncpu | tee /tmp/captures/mesures.txt
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];P=[y for y in L if y[1]['name'] in('iPhone 16 Pro','iPhone 17 Pro')] or L;print(P[-1][1]['udid'])")
+          xcrun simctl list devices | grep $ID | tee -a /tmp/captures/mesures.txt
+          xcrun simctl boot $ID || true; time xcrun simctl bootstatus $ID -b | tail -1
+          xcrun simctl openurl $ID https://example.com || true; sleep 25
+          python3 banc/banc.py $ID /tmp/captures 1200
+      - name: Déposer
+        if: always()
         run: |
-          set -o pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];print(([x for k,x in L if x['name'] in('iPhone 16','iPhone 17')] or [L[-1][1]])[-1]['udid'])")
-          xcrun simctl boot $ID || true; xcrun simctl bootstatus $ID -b
-          D="platform=iOS Simulator,id=$ID"; O="-project SuiviForme.xcodeproj -scheme SuiviForme -derivedDataPath build/dd"
-          xcodebuild build $O -destination "generic/platform=iOS Simulator" ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) CODE_SIGN_IDENTITY=- > build/essais.log 2>&1 || { tail -40 build/essais.log; exit 1; }
-          A=$(find build/dd -name SuiviForme.app -path '*simulator*' | head -1); xcrun simctl install $ID "$A"
-          SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios; sleep 45; xcrun simctl terminate $ID app.suiviforme.ios; sleep 3
-          xcrun simctl io $ID recordVideo --codec=h264 --force /tmp/captures/film.mp4 > /tmp/captures/film.txt 2>&1 & V=$!
-          sleep 4; SIMCTL_CHILD_SUIVI_DEMO=1 SIMCTL_CHILD_SUIVI_PAGE=accueil xcrun simctl launch $ID app.suiviforme.ios
-          sleep 60; for i in 1 2 3 4 5 6; do xcrun simctl io $ID screenshot /tmp/captures/mesures-$i.png; sleep 12; done; sleep 1; kill -INT $V; sleep 12; kill -9 $V 2>/dev/null || true; ls -la /tmp/captures
-      - name: Déposer les captures d'essai
-        if: always() && github.ref_name != 'main'
-        run: |
-          cd /tmp/captures && for f in *.png; do sips -Z 1400 "$f" >/dev/null || true; done
-          git init -q -b essais-film && git add -A && git -c user.name=essais -c user.email=essais@users.noreply.github.com commit -qm "Captures d'essai" 
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" essais-film
+          cd /tmp/captures && for f in *.jpg; do sips -Z 900 "$f" >/dev/null 2>&1 || true; done; ls | wc -l
+          git init -q -b banc-${{ matrix.mac }} && git add -A && git -c user.name=essais -c user.email=essais@users.noreply.github.com commit -qm "Banc iPhone"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" banc-${{ matrix.mac }}
