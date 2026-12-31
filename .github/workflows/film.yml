@@ -25,9 +25,10 @@ jobs:
           xcrun simctl list devices | grep $ID | tee -a /tmp/captures/mesures.txt
           xcrun simctl boot $ID || true; time xcrun simctl bootstatus $ID -b | tail -1
           xcrun simctl openurl $ID https://example.com || true; sleep 25
-          python3 banc/banc.py $ID /tmp/captures 420 mesure.js
-          open -a Simulator; sleep 20
-          python3 banc/banc.py $ID /tmp/captures 600 apres.js
+          open -a Simulator; sleep 60
+          xcrun simctl openurl $ID http://127.0.0.1:1/ || true; sleep 20
+          python3 banc/banc.py $ID /tmp/captures 700 mesure.js || true
+          python3 banc/banc.py $ID /tmp/captures 400 mesure.js || true
       - name: Déposer
         if: always()
         run: |
