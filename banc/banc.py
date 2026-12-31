@@ -26,7 +26,7 @@ class S(http.server.BaseHTTPRequestHandler):
             return s.rep()
         if p=='/rafale':
             def tire(n):
-                for i in range(4):
+                for i in range(5):
                     time.sleep(3);d=time.time()
                     try:subprocess.run(['screencapture','-x','-t','jpg',f'{OUT}/{n}-{i}.jpg'],timeout=30)
                     except Exception as e:J.write('rafale '+str(e)[:60]+'\n')
@@ -41,5 +41,10 @@ class S(http.server.BaseHTTPRequestHandler):
             return s.rep()
         s.rep(b'',c=404)
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8799),S);threading.Thread(target=srv.serve_forever,daemon=True).start()
+for i in range(4):
+    d=time.time()
+    try:subprocess.run(['screencapture','-x','-t','jpg',f'{OUT}/essai-{i}.jpg'],timeout=50)
+    except Exception:pass
+    J.write(f'essai photo {i} : {time.time()-d:.1f} s\n')
 time.sleep(1);subprocess.run(['xcrun','simctl','openurl',ID,'http://127.0.0.1:8799/?'+sys.argv[4]],timeout=240)
 print('fini' if fini.wait(int(sys.argv[3])) else 'PAS FINI',flush=True)
