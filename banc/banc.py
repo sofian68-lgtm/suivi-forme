@@ -2,8 +2,8 @@ import http.server,subprocess,sys,os,signal,threading,time
 ID,OUT=sys.argv[1:3]; ici=os.path.dirname(os.path.abspath(__file__)); rac=os.path.dirname(ici)
 lit=lambda f:open(os.path.join(ici,f),encoding='utf8').read()
 h=open(rac+'/index.html',encoding='utf8').read(); i=h.index('<head>')+6; k=h.rindex('</body>')
-PAGE=(h[:i]+'<script>'+lit('avant.js').replace('DONNEES',lit('donnees.json'))+'</script>'+h[i:k]+'<script>'+lit('apres.js')+'</script>'+h[k:]).encode()
-J=open(OUT+'/mesures.txt','a',encoding='utf8',buffering=1); V=None; fini=threading.Event()
+PAGE=(h[:i]+'<script>'+lit('avant.js').replace('DONNEES',lit('donnees.json'))+'</script>'+h[i:k]+'<script>'+lit(sys.argv[4])+'</script>'+h[k:]).encode()
+J=open(OUT+'/mesures.txt','a',encoding='utf8',buffering=1); V=None;LENT=0; fini=threading.Event()
 class S(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
     def rep(s,b=b'ok',t='text/plain',c=200):
@@ -16,7 +16,14 @@ class S(http.server.BaseHTTPRequestHandler):
         p,_,a=s.path.partition('?')
         if p=='/':return s.rep(PAGE,'text/html')
         if p=='/photo':
-            subprocess.run(['xcrun','simctl','io',ID,'screenshot','--type=jpeg',f'{OUT}/{a}.jpg'],timeout=60,stderr=subprocess.DEVNULL);return s.rep()
+            global LENT
+            if not LENT:
+                try:subprocess.run(['xcrun','simctl','io',ID,'screenshot','--type=jpeg',f'{OUT}/{a}.jpg'],timeout=45,stderr=subprocess.DEVNULL)
+                except Exception:LENT=1;J.write('photo par simctl bloquée\n')
+            if LENT:
+                try:subprocess.run(['screencapture','-x','-t','jpg',f'{OUT}/{a}.jpg'],timeout=45)
+                except Exception as e:J.write('photo écran '+str(e)+'\n')
+            return s.rep()
         if p=='/film':
             if a=='on':V=subprocess.Popen(['xcrun','simctl','io',ID,'recordVideo','--codec=h264','--force',OUT+'/film.mp4'],stderr=subprocess.DEVNULL);time.sleep(3)
             elif V:
@@ -26,5 +33,5 @@ class S(http.server.BaseHTTPRequestHandler):
             return s.rep()
         s.rep(b'',c=404)
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8799),S);threading.Thread(target=srv.serve_forever,daemon=True).start()
-time.sleep(1);subprocess.run(['xcrun','simctl','openurl',ID,'http://127.0.0.1:8799/'],timeout=240)
+time.sleep(1);subprocess.run(['xcrun','simctl','openurl',ID,'http://127.0.0.1:8799/?'+sys.argv[4]],timeout=240)
 print('fini' if fini.wait(int(sys.argv[3])) else 'PAS FINI',flush=True)

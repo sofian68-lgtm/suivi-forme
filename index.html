@@ -1666,7 +1666,9 @@ function zPhoto(){const R=document.documentElement,A=[];for(const a of main.getA
   const loin=$$('.tl,.card,.hero-map,.grid>*,main>*',main.parentNode).filter(e=>{const r=e.getBoundingClientRect();return r.height&&(r.bottom<0||r.top>innerHeight)});
   return{at:[...R.attributes].map(a=>[a.name,a.value]),w:R.clientWidth,h:R.scrollHeight,y:scrollY,k:[...main.childNodes],A,loin}}
 const zRemet=(n,A)=>{for(const a of n.getAnimations?.({subtree:true})||[])try{const q=a.effect,m=A.find(x=>x[0]===q.target&&x[2]===a.animationName&&x[1]===q.pseudoElement);if(m)a.currentTime=m[3];else if(q.getComputedTiming().iterations!==Infinity)a.finish()}catch(_){}};
-function zPose(p){const[R,B,M]=zRacine(p.at,p.w,p.h,p.y);p.loin.forEach(e=>e.classList.add('zloin'));p.k.forEach(n=>n.classList?.remove('enter'));M.append(...p.k);return R}
+function zPose(p){const[R,B,M]=zRacine(p.at,p.w,p.h,p.y);p.loin.forEach(e=>e.classList.add('zloin'));p.k.forEach(n=>n.classList?.remove('enter'));M.append(...p.k);
+  /* Safari n’affiche plus un canvas qu’on a déplacé : une copie neuve prend sa place */
+  for(const x of $$('canvas',M)){const n=x.cloneNode(false);n.width=x.width;n.height=x.height;try{n.getContext('2d').drawImage(x,0,0)}catch(_){}x.replaceWith(n)}return R}
 /* copie de la vignette, au même instant de ses animations */
 function zCopieV(e,r,at){const her=!e.classList.contains('tl')&&e.closest('.hero-map'),s=her||e,c=s.cloneNode(true),X=[s,...s.querySelectorAll('*')],Y=[c,...c.querySelectorAll('*')],[R,,M]=zRacine(at,r.width,r.plein,0),A=[];c.classList.add('vu');c.removeAttribute('data-act');c.style.cssText+=`;position:absolute;left:0;top:0;margin:0;width:${r.width}px;height:${r.plein}px;border-radius:0;box-shadow:none;max-width:none;transform:none;transition:none;visibility:visible;animation:none`;M.style.cssText='position:static;padding:0;margin:0;max-width:none';R.style.background='none';M.parentNode.style.background='none';M.append(c);
   const I=new Map(X.map((x,i)=>[x,Y[i]]));for(const a of e.getAnimations?.({subtree:true})||[])try{A.push([I.get(a.effect.target),a.effect.pseudoElement,a.animationName,a.currentTime])}catch(_){}

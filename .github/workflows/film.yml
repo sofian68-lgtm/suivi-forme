@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-14, macos-15, macos-26, macos-15-intel]
+        mac: [macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -25,10 +25,12 @@ jobs:
           xcrun simctl list devices | grep $ID | tee -a /tmp/captures/mesures.txt
           xcrun simctl boot $ID || true; time xcrun simctl bootstatus $ID -b | tail -1
           xcrun simctl openurl $ID https://example.com || true; sleep 25
-          python3 banc/banc.py $ID /tmp/captures 1200
+          python3 banc/banc.py $ID /tmp/captures 420 mesure.js
+          open -a Simulator; sleep 20
+          python3 banc/banc.py $ID /tmp/captures 600 apres.js
       - name: Déposer
         if: always()
         run: |
-          cd /tmp/captures && for f in *.jpg; do sips -Z 900 "$f" >/dev/null 2>&1 || true; done; ls | wc -l
+          xcrun simctl shutdown all || true; cd /tmp/captures; ls | wc -l
           git init -q -b banc-${{ matrix.mac }} && git add -A && git -c user.name=essais -c user.email=essais@users.noreply.github.com commit -qm "Banc iPhone"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" banc-${{ matrix.mac }}
