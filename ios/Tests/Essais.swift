@@ -112,4 +112,18 @@ final class Essais: XCTestCase {
             a.terminate()
         }
     }
+
+    /// 4. Film des vignettes : ouvrir puis refermer chacune, comme au doigt.
+    func testD_Vignettes() throws {
+        let a = app("accueil", ["SUIVI_DEMO": "1"]); peinte(a); sleep(3)
+        for n in ["Séances", "Progression", "Muscles", "Courses", "Prise de sang", "Cœur", "Repas", "Sommeil", "Passeport"] {
+            let t = a.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", n)).firstMatch
+            var k = 0
+            while !(t.exists && t.isHittable && t.frame.maxY < a.frame.height - 110) && k < 8 { a.swipeUp(velocity: .slow); k += 1 }
+            guard t.exists && t.isHittable else { print("ABSENTE \(n)"); continue }
+            sleep(2); print("OUVRE \(n)"); t.tap(); sleep(2); photo("d-\(n)")
+            a.webViews.buttons["Accueil"].firstMatch.tap(); print("FERME \(n)"); sleep(2)
+        }
+        photo("d-fin")
+    }
 }
