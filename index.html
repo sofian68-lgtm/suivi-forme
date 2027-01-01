@@ -1695,17 +1695,68 @@ let ZTE=new Set;const zTient=()=>{for(const a of document.getAnimations())try{co
 /* double d’un écran encore affiché : mêmes éléments, mêmes réglages, l’original reste en place */
 function zDouble(p){const I=new Map,k=p.k.map(n=>{const c=n.cloneNode(true);if(n.querySelectorAll){I.set(n,c);const X=n.querySelectorAll('*'),Y=c.querySelectorAll('*');X.forEach((x,i)=>{I.set(x,Y[i]);if(x.tagName==='CANVAS')try{Y[i].width=x.width;Y[i].height=x.height;Y[i].getContext('2d').drawImage(x,0,0)}catch(_){}})}return c}),de=e=>I.get(e);
   return{...p,k,de,loin:p.loin.map(([e,l,h])=>[de(e),l,h]).filter(x=>x[0]),F:p.F.map(([e,q])=>[de(e),q]),A:p.A.map(a=>[de(a[0]),...a.slice(1)])}}
+/* ── Le même objet des deux côtés : la piste, le cœur, le dossard… de la vignette vole jusqu’à sa vraie place dans l’écran, et en revient.
+   [dans la vignette, dans l’écran, repère de l’un, repère de l’autre, réglages] ; le repère est ce qui doit se superposer exactement ── */
+const zNum=e=>{const w=document.createTreeWalker(e,4);let n;while(n=w.nextNode()){const m=/^\s*(\d[\d\s.,]*\d|\d)/.exec(n.data);if(m){const g=document.createRange();g.setStart(n,m[0].length-m[1].length);g.setEnd(n,m[0].length);return g.getBoundingClientRect()}if(n.data.trim())break}return null},
+  zEncre=e=>{try{const r=e.getBoundingClientRect(),c=document.createElement('canvas'),w=c.width=72,h=c.height=Math.max(8,Math.round(72*r.height/r.width)),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(e,0,0,w,h);const d=g.getImageData(0,0,w,h).data;let a=w,b=h,x=-1,y=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>90){if(i<a)a=i;if(i>x)x=i;if(j<b)b=j;if(j>y)y=j}return x<0?null:{left:r.left+a*r.width/w,top:r.top+b*r.height/h,width:(x+1-a)*r.width/w,height:(y+1-b)*r.height/h}}catch(_){return null}},
+  zMots=e=>{const n=e.firstChild;if(!n||n.nodeType!==3)return null;const g=document.createRange();g.setStart(n,0);g.setEnd(n,Math.min(n.data.length,13));return g.getBoundingClientRect()},
+  zBarres=(e,q,u)=>{const L=[...e.querySelectorAll(q)].slice(0,7).map(x=>(u?x.querySelector(u):x).getBoundingClientRect());if(L.length<7)return null;const a=Math.min(...L.map(r=>r.left)),b=Math.max(...L.map(r=>r.right)),v=u?L[0]:e.getBoundingClientRect();return{left:a,top:v.top,width:b-a,height:v.height}},
+  zHaut=e=>{const r=e.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.width}},
+  zLivre=e=>{const r=e.getBoundingClientRect(),h=r.height*.84,w=h*.73;return{left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}};
+const ZOBJ={
+  seances:[['.p3d','.gpst','span>svg:last-child>path:nth-of-type(2)','path:nth-of-type(2)',{va:'b',pa:'text',pivot:'.p3d>span'}],['.p3d>b','.gpst',zNum,'text',{pa:'path,rect',n:1}]],
+  seance:[['svg.pst','.gpst','path:nth-of-type(2)','path:nth-of-type(2)',{va:'text',pa:'text'}],['svg.pst','.gpst',e=>zNum(e.querySelector('text')),'text',{va:'path,rect',pa:'path,rect',n:1}]],
+  progression:[['.gr>b','.perdu>b',zNum,zNum,{n:1}],['svg.trace','svg.trace','path.tr','path.tr',{n:1}]],
+  retro:[['.gr>b','.perdu>b',zNum,zNum,{n:1}]],
+  records:[['.dosx','.une .dos','','']],
+  semaine:[['em>b','.perdu>b',zNum,zNum,{n:1}]],
+  muscles:[['.ctm','#corps','path.co','path.co']],
+  courses:[['canvas','#cod',zEncre,zEncre]],
+  coeur:[['canvas','#hc',zEncre,zEncre]],
+  sang:[['.glo','.glo','','',{t:1}],['.sgx','.cri',zMots,zMots,{x:1}]],
+  nutrition:[['.sort','.tk',zHaut,zHaut,{x:2}]],
+  sommeil:[['.tbrs','.brsn',e=>zBarres(e,'i'),e=>zBarres(e,'button','u')]],
+  passeport:[['.tps','.livret',zLivre,'',{x:2}]]};
+for(const k of['coeur','muscles','sang','passeport'])ZOBJ[k].h=1;
+const zRep=(e,a)=>{const r=!a?e.getBoundingClientRect():typeof a==='function'?a(e):e.querySelector(a)?.getBoundingClientRect();return r&&r.width>1&&r.height>1?{left:r.left,top:r.top,width:r.width,height:r.height}:null};
+/* l’élément visible parmi plusieurs (les dossards défilent) */
+const zVu=(q,o)=>{const L=$$(q,o);return L.length<2?L[0]:L.reduce((a,b)=>b.getBoundingClientRect().height>a.getBoundingClientRect().height?b:a)};
+/* une copie seule de l’objet, avec les réglages de son écran ; ses parents ne sont gardés que pour la feuille de style */
+function zObjet(e,at,cache,cv){for(const a of e.getAnimations?.({subtree:true})||[])try{if(a.effect.getComputedTiming().iterations!==Infinity)a.finish()}catch(_){}
+  const s=getComputedStyle(e),c=e.cloneNode(true),X=[e,...e.querySelectorAll('*')],Y=[c,...c.querySelectorAll('*')],I=new Map(X.map((x,i)=>[x,Y[i]])),[R,B,M]=zRacine(at,document.documentElement.clientWidth,innerHeight,0);
+  zGele(zFige(e.getAnimations?.({subtree:true})||[],x=>I.get(x)));
+  X.forEach((x,i)=>{if(x.tagName==='CANVAS')try{Y[i].width=x.width;Y[i].height=x.height;Y[i].getContext('2d').drawImage(x,0,0);cv.push([x,Y[i]])}catch(_){}});
+  for(const q of c.querySelectorAll('.sht'))if(q.style.visibility==='hidden')q.remove();if(c.matches('.brsn'))[...c.querySelectorAll('button')].slice(8).forEach(q=>q.remove());
+  if(cache)c.querySelectorAll(cache).forEach(q=>q.style.setProperty('visibility','hidden','important'));
+  c.style.cssText+=`;position:absolute;left:0;top:0;right:auto;bottom:auto;margin:0;box-sizing:border-box;width:${e.offsetWidth??parseFloat(s.width)}px;height:${e.offsetHeight??parseFloat(s.height)}px;max-width:none;opacity:1;visibility:visible;white-space:${s.whiteSpace==='normal'&&e.tagName==='B'&&e.getClientRects().length<2&&e.offsetHeight<1.7*parseFloat(s.fontSize)?'nowrap':s.whiteSpace}`;
+  let t=c;for(let p=e.parentElement;p&&p!==main;p=p.parentElement){const n=p.cloneNode(false);n.classList.remove('enter');n.classList.add('vu');n.style.cssText+=';display:contents!important';n.append(t);t=n}
+  M.style.cssText='position:static;padding:0;margin:0;max-width:none';R.style.background=B.style.background='none';M.append(t);const z=document.createElement('style');z.textContent='.zR::before,.zR::after,.zB::before,.zB::after,main::before,main::after{content:none!important}';R.append(z);return[R,c]}
+const zDessine=()=>{if($('#hc,#hm,#cod,#cot',main)){cancelAnimationFrame(bou.raf);bou.vt=0;image(performance.now())}};
 function morph(b,run,ferme){
   VOL?.();const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName))ae.blur();
   if(calm||document.hidden||$('dialog').open||b?.closest('.dock')||!main.getAnimations||!main.attachShadow)return run();
   const R=document.documentElement,sc=$('#zsc'),si=$('#zsi'),t0=ui.tab,W=R.clientWidth,H=innerHeight,N=[],T=[];
   /* la vignette garde la taille exacte qu’elle a sous le doigt : ni elle ni sa copie ne bougent avant le départ */
   let lache=null;if(!ferme){const t=getComputedStyle(b).transform,o=b.getAttribute('style');b.style.transition='none';b.style.transform=t;lache=()=>o===null?b.removeAttribute('style'):b.setAttribute('style',o);zTient()}
-  const P=zPhoto();let fini=0,cache=null,yf=null,net=null;
+  const K=zRessort(48,7);let fini=0,cache=null,yf=null,net=null,F=null;
+  /* objets communs à la vignette et à l’écran */
+  const ici=[...R.attributes].map(a=>[a.name,a.value]),cle=ferme?t0:b?.classList.contains('tl')?(/^(ouvre|go)$/.test(b.dataset.act)?b.dataset.arg:b.dataset.act):'',cvo=[],
+    cote=(k,racine,at)=>(ZOBJ[cle]||[]).map(o=>{try{const e=zVu(o[k],racine);if(!e)return null;const[h,c]=zObjet(e,at,o[4]?.[k?'pa':'va'],cvo),r=zRep(e,o[2+k]);return r&&r.top<H-30&&r.top+r.height>20?{e,h,c,r,o,a:o[2+k]}:null}catch(_){return null}}),
+    montre=()=>{for(const q of F?.B||[])if(q&&q.st!==undefined){q.e.style.opacity=q.st;q.e.style.willChange='';q.st=undefined}},
+    pose=()=>{const[t,s]=zIsole('vol zu2'),dh=boite('ztot',s,plein),dd=boite('ztot',dh,plein);/* paire par paire : le chiffre reste au-dessus de la piste */(F.A||F.B).forEach((_,i)=>{for(const k of ferme?['B','A']:['A','B']){const q=F[k]?.[i];if(q){q.w=boite('ztot',dd,'will-change:transform,opacity');q.w.append(q.h)}}});/* textes de la vignette posés sur l’objet : ils s’effacent devant lui */if(ZOBJ[cle].h){dd.append(C.de);C.de.style.willChange='opacity';F.h=1}N.push(t);document.body.append(t);F.t=t;F.dh=dh;F.dd=dd},
+    cale=(a,q)=>{const c=zRep(q.c,q.a),o=q.w.getBoundingClientRect();if(!c)return null;const m=c=>({x:c.left-o.left,y:c.top-o.top,lw:c.width,lh:c.height});q.C=[m(c)];
+      /* la piste inclinée se redresse en vol : on mesure sa place à cinq inclinaisons pour que le tracé reste calé */
+      const p=q.o[4]?.pivot&&a==='A'&&q.c.querySelector(q.o[4].pivot);if(p){const g=getComputedStyle(p).transform.slice(9).match(/-?[\d.e+-]+/g)?.map(Number);if(g&&g.length===16){const b=Math.atan2(-g[4],g[0]),x=Math.atan2(g[6],g[5]),tr=u=>`rotateX(${x*(1-u)}rad) rotateZ(${b*(1-u)}rad)`;q.C=[0,.25,.5,.75,1].map(u=>{p.style.setProperty('transform',tr(u));return m(zRep(q.c,q.a))});p.style.setProperty('transform',tr(0));q.p=p;q.tr=tr}}return q},
+    /* ticket surpris en pleine impression : il finit de sortir en vol (et reprend où il en est au retour) */
+    tire=(q,D)=>{const t=q.c.querySelector('.tkr');if(!t)return;const a=getComputedStyle(t).transform;if(a==='none')return;t.style.setProperty('transform',a);va(t,ferme?[{transform:'none'},{transform:'none',offset:.7},{transform:a}]:[{transform:a},{transform:'none',offset:.17},{transform:'none'}],D)},
+    penche=(D,i)=>{const t=i/49*D,c=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};return ferme?1-c((t-190)/(D-200)):c(t/190)},
+    suite=(q,ra,rb,KK)=>KK.map((k,i)=>{const C=q.C,v=C.length>1?penche(ferme?480:520,i)*4:0,j=Math.min(3,Math.floor(v)),m=C.length>1?Object.fromEntries(['x','y','lw','lh'].map(n=>[n,C[j][n]+(C[j+1][n]-C[j][n])*(v-j)])):C[0],s=r.width/W,z=s+(1-s)*k,x=r.left*(1-k),y=r.top*(1-k),l=(a,b)=>a+(b-a)*k,sx=l(ra.width,rb.width)/m.lw/z,sy=l(ra.height,rb.height)/m.lh/z;return{transform:`translate3d(${(l(ra.left,rb.left)-x)/z-m.x*sx}px,${(l(ra.top,rb.top)-y)/z-m.y*sy}px,0) scale(${sx},${sy})`}});
+  if(!ferme)F={A:b?cote(0,b,ici):[],sy:cle==='sang'?[...b.querySelector('.glo')?.children||[]].map(x=>x.getAnimations()[0]?.currentTime):0};else F={B:cote(1,main,ici)};
+  const P=zPhoto();
   const mes=e=>{const q=e.getBoundingClientRect(),h=e.closest('.hero-map'),f=h?.nextElementSibling?.getBoundingClientRect(),bas=h&&f&&f.top>q.top+80&&f.top<q.bottom?f.top:q.bottom;return[{left:q.left,top:q.top,width:q.width,height:bas-q.top,lw:e.offsetWidth,lh:e.offsetHeight,her:!!h},h?0:(parseFloat(getComputedStyle(e).borderTopLeftRadius)||18)*q.width/e.offsetWidth]};
   let r,rd,C;
   if(ferme){bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return;$('.enter',main)?.classList.remove('enter')}
-  const stop=()=>{if(fini)return;fini=1;VOL=null;T.forEach(clearTimeout);sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());sc.removeAttribute('style');si.removeAttribute('style');if(net){net.cancel();main.style.transformOrigin='';main.style.willChange=''}document.body.style.minHeight='';delete R.dataset.vt;lache?.();N.forEach(n=>n.remove());zLache();if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
+  const stop=()=>{if(fini)return;fini=1;VOL=null;montre();T.forEach(clearTimeout);sc.getAnimations().forEach(a=>a.cancel());si.getAnimations().forEach(a=>a.cancel());sc.removeAttribute('style');si.removeAttribute('style');if(net){net.cancel();main.style.transformOrigin='';main.style.willChange=''}document.body.style.minHeight='';delete R.dataset.vt;lache?.();N.forEach(n=>n.remove());zLache();if(yf!=null&&Math.abs(scrollY-yf)>1)scrollTo({top:yf,behavior:'instant'})};
   VOL=()=>{if(cache)cache.style.visibility='';stop()};if(ferme)R.dataset.vt='ferme';
   const images=(n,f)=>requestAnimationFrame(()=>{if(!fini)n>1?images(n-1,f):f()}),va=(e,k,ms)=>e.animate(k,{duration:ms,easing:'linear',fill:'both'});
   const boite=(c,p,css)=>{const d=document.createElement('div');d.className=c;d.style.cssText=css||'';p.append(d);return d},plein=`width:${W}px;height:${H}px`;
@@ -1716,26 +1767,34 @@ function morph(b,run,ferme){
   /* la vignette dans la carte : son fond étiré, son dessin, puis le même fond par-dessus pour effacer le dessin sans jamais superposer deux textes */
   const carte=(e,at,M)=>{const c=zCopieV(e,{width:r.lw,plein:r.lh},at),g=getComputedStyle(r.her?e.closest('.hero-map'):e),f=['Color','Image','Size','Position','Repeat','Origin','Clip'].map(x=>'background'+x),t=zIsole('vol zu2'),dh=boite('ztot',t[1],plein),dd=boite('ztot',dh,plein),fd=()=>{const d=boite('ztot',dd,`width:${r.lw}px;height:${r.lh}px;will-change:transform`);for(const x of f)d.style[x]=g[x];if(r.her)d.style.backgroundColor='#3d0522';d.style.transform=M.fo[0].transform;return d};
     rond([dh,dd]);dh.style.transform=M.dh[0].transform;dd.style.transform=M.dd[0].transform;const f1=fd(),de=boite('ztot',dd,`width:${r.lw}px;height:${r.lh}px;transform:scale(${W/r.lw})`);de.append(c[0]);if(!r.her)c[0].querySelector('main').firstChild.style.background='none';const f2=fd();f2.style.willChange='transform,opacity';if(r.her)f2.style.opacity=0;return{t:t[0],dh,dd,f1,f2,de,c}};
-  const K=zRessort(48,7);
   if(!ferme){
     /* 1. une copie de l’accueil et de la vignette se pose sur l’accueil, identique : rien ne se voit */
     [r,rd]=mes(b);const M=cadre(K),Q=zDouble(P),[u,us]=zIsole('vol zu0'),A=zPose(Q),cl=boite('znet',us);cl.append(A);C=carte(b,P.at,M);C.f2.style.opacity=0;
     const vo=boite('vovo',us,'position:absolute;inset:0;background:#08090c;opacity:0;will-change:opacity');N.push(u,C.t);document.body.append(u,C.t);zRemet(A,Q.A);zRemet(C.c[0],C.c[1]);
-    const cv=$$('canvas',main).map(x=>[x,Q.de(x)]).filter(x=>x[1]&&A.contains(x[1])),cz=C.c[0].querySelectorAll('canvas');$$('canvas',b).forEach((x,i)=>cz[i]&&cv.push([x,cz[i]]));if(cv.length)for(const n of[1,2])images(n,()=>zRecopie(cv));
+    if(F.A.some(Boolean)){F.A.forEach((q,i)=>{if(q){const z=[...b.querySelectorAll('*')].indexOf(q.e),t=C.c[0].querySelector('.tl,button');const y=t&&t.querySelectorAll('*')[z];if(y)y.style.setProperty('visibility','hidden','important')}});pose();F.dh.style.transform=M.dh[0].transform;F.dd.style.transform=M.dd[0].transform;rond([F.dh,F.dd])}
+    const cv=$$('canvas',main).map(x=>[x,Q.de(x)]).filter(x=>x[1]&&A.contains(x[1])),cz=C.c[0].querySelectorAll('canvas');$$('canvas',b).forEach((x,i)=>cz[i]&&cv.push([x,cz[i]]));cv.push(...cvo);const nA=cvo.length;if(cv.length)images(1,()=>zRecopie(cv));
     const D=520;
-    /* 2. la carte part aussitôt ; la puce graphique la porte pendant que la page prépare l’écran suivant */
     images(2,()=>{const z=Q.de(b);if(z&&!r.her)z.style.visibility='hidden';
-      const a0=va(C.dh,M.dh,D);va(C.dd,M.dd,D);va(C.f1,M.fo,D);va(C.f2,M.fo,D);if(!r.her)va(C.f2,[{opacity:0},{opacity:1}],90);va(vo,[{opacity:0},{opacity:.5}],260);
-      images(2,()=>{
-        bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return VOL?.();lache=null;
-        $('.enter',main)?.classList.remove('enter');R.dataset.vt='ouvre';zTient();
-        const y1=scrollY,f=fond(document.body),hp=R.scrollHeight;yf=y1;document.body.style.minHeight=Math.max(hp,H+1)+'px';
-        sc.style.cssText='position:fixed;inset:0;z-index:7';si.style.cssText=`position:absolute;inset:0;background:${f[1]==='none'?f[0]:f[1]+' 0 0/100% '+hp+'px no-repeat '+f[0]}`;si.scrollTop=y1;if(Math.abs(scrollY-y1)>1)scrollTo({top:y1,behavior:'instant'});
-        const q=main.getBoundingClientRect();rond([sc,si]);main.style.transformOrigin=`${-q.left}px ${-q.top}px`;main.style.willChange='transform';
-        /* 3. l’écran rejoint la carte au même instant du mouvement, caché dessous, puis la carte s’efface */
-        const suit=(e,k)=>{const a=va(e,k,D);a.currentTime=a0.currentTime||0;return a};const S=[suit(sc,M.dh),suit(si,M.dd),net=suit(main,M.pa)];
-        /* la carte ne s’efface que lorsque l’écran est peint et calé sur elle : on ne voit jamais l’accueil au travers */
-        images(1,()=>Promise.all(S.map(a=>a.ready)).catch(()=>{}).then(()=>images(1,()=>{if(fini)return;const t=a0.currentTime;if(t!=null&&S.some(a=>Math.abs(a.currentTime-t)>1))for(const a of S)a.currentTime=t;images(1,()=>{zTient();const t=a0.currentTime||0,att=Math.max(0,(r.her?60:95)-t);T.push(setTimeout(()=>{if(!r.her)C.de.style.visibility='hidden';va(C.t,[{opacity:1},{opacity:0}],150)},att));T.push(setTimeout(stop,Math.max(D+30-t,att+180)))})})))})});return}
+      /* 2. l’écran se prépare caché sous la copie : on connaît alors la place exacte de chaque objet */
+      bou.vt=0;run();if(ui.tab===t0||main.firstChild===P.k[0])return VOL?.();lache=null;zDessine();
+      $('.enter',main)?.classList.remove('enter');R.dataset.vt='ouvre';
+      const y1=scrollY,f=fond(document.body),hp=R.scrollHeight;yf=y1;document.body.style.minHeight=Math.max(hp,H+1)+'px';
+      sc.style.cssText='position:fixed;inset:0;z-index:7';si.style.cssText=`position:absolute;inset:0;background:${f[1]==='none'?f[0]:f[1]+' 0 0/100% '+hp+'px no-repeat '+f[0]}`;si.scrollTop=y1;if(Math.abs(scrollY-y1)>1)scrollTo({top:y1,behavior:'instant'});
+      if(F.t){/* mêmes gouttes, au même instant de leur dérive */if(F.sy){const L=[...$('.glo',main)?.children||[]];if(L.length===F.sy.length)L.forEach((x,i)=>{const a=x.getAnimations()[0];if(a&&F.sy[i]!=null)a.currentTime=F.sy[i]})}
+        F.B=cote(1,main,[...R.attributes].map(a=>[a.name,a.value])).map((q,i)=>F.A[i]&&q);
+        F.B.forEach((q,i)=>{if(q){q.w=boite('ztot',F.dd,'will-change:transform,opacity;opacity:0');F.A[i].w.after(q.w);q.w.append(q.h);q.st=q.e.style.opacity}});
+        for(const q of F.B)if(q){q.e.style.willChange='opacity';q.e.style.opacity=0}if(cvo.length>nA)images(1,()=>zRecopie(cvo.slice(nA)))}
+      zTient();
+      const q=main.getBoundingClientRect();rond([sc,si]);main.style.transformOrigin=`${-q.left}px ${-q.top}px`;main.style.willChange='transform';sc.style.transform=M.dh[0].transform;si.style.transform=M.dd[0].transform;
+      /* mesure des objets hors mouvement, puis chemin en ligne droite de leur place dans la vignette à leur place dans l’écran */
+      const V=[];if(F.t){const td=F.dh.style.transform,te=F.dd.style.transform;F.dh.style.transform=F.dd.style.transform='none';F.A.forEach((q,i)=>{if(!q)return;const g=F.B[i],ok=cale('A',q)&&(!g||cale('B',g));if(ok&&g){V.push([q,suite(q,q.r,g.r,K),0,i],[g,suite(g,q.r,g.r,K),1,i])}else{const s=W/r.lw,z=r.width/r.lw;V.push([q,K.map(()=>({transform:`translate3d(${(q.r.left-r.left)/z*s-q.C[0].x*s}px,${(q.r.top-r.top)/z*s-q.C[0].y*s}px,0) scale(${s*q.r.width/q.C[0].lw/z},${s*q.r.height/q.C[0].lh/z})`})),2,i]);if(g){g.w.remove();g.e.style.opacity=g.st;g.e.style.willChange='';g.st=undefined}}});F.dh.style.transform=td;F.dd.style.transform=te;for(const[q,k]of V)q.w.style.transform=k[0].transform}
+      /* 3. tout part ensemble, d’un seul envoi : la puce graphique s’en charge, la page n’a plus rien à faire */
+      images(1,()=>{const T1=r.her?60:F.t?215:95,o=(L,...k)=>va(L,k.map(([ms,v])=>({opacity:v,offset:Math.min(1,ms/D)})),D);
+        for(const[x,k]of[[C.dh,M.dh],[C.dd,M.dd],[C.f1,M.fo],[C.f2,M.fo],[sc,M.dh],[si,M.dd],...(F.t?[[F.dh,M.dh],[F.dd,M.dd]]:[])])va(x,k,D);net=va(main,M.pa,D);
+        if(!r.her)va(C.f2,[{opacity:0},{opacity:1}],F.t?70:90);if(F.h)va(C.de,[{opacity:1},{opacity:0}],70);va(vo,[{opacity:0},{opacity:.5}],260);o(C.t,[0,1],[T1,1],[T1+150,0],[D,0]);
+        for(const[q,k,v]of V){va(q.w,k,D);if(v!==2){if(q.p)va(q.p,K.map((_,i)=>({transform:q.tr(penche(D,i))})),D);}const x=q.o[4]?.x;n=q.o[4]?.n;tire(q,D);for(const m of q.c.querySelectorAll('small'))v===1?o(m,[0,0],[T1,0],[T1+150,1],[D,1]):o(m,[0,1],[70,0],[D,0]);
+          if(v===1)x?x>1?o(q.w,[0,0],[60,0],[130,1],[D,1]):o(q.w,[0,0],[30,0],[120,1],[D,1]):n?o(q.w,[0,0],[20,0],[75,1],[D,1]):q.o[4]?.pivot?o(q.w,[0,0],[155,0],[203,1],[D,1]):o(q.w,[0,0],[50,0],[190,1],[D,1]);else if(v===2)o(q.w,[0,1],[90,0],[D,0]);else if(x)x>1?o(q.w,[0,1],[130,1],[150,0],[D,0]):o(q.w,[0,1],[30,1],[120,0],[D,0]);else n?o(q.w,[0,1],[75,1],[90,0],[D,0]):o(q.w,[0,1],[204,1],[240,0],[D,0])}
+        zTient();T.push(setTimeout(montre,D-10));T.push(setTimeout(stop,F.t?D+90:D+30))})});return}
   /* dessus : l’écran quitté, tel qu’il était ; dessous : l’accueil, vivant */
   const o=ui.org,lu=o&&o.t===t0;if(lu&&o.d===ui.tab&&Math.abs(scrollY-o.y)>2)scrollTo({top:o.y,behavior:'instant'});
   let e=lu||t0==='poids'?origine(t0,o):null;if(e){const q=e.getBoundingClientRect();if(q.bottom<90||q.top>H-130)e=null}
@@ -1747,10 +1806,15 @@ function morph(b,run,ferme){
   zTient();[r,rd]=mes(e);const M=cadre(K.map(x=>1-x));C=carte(e,[...R.attributes].map(a=>[a.name,a.value]),M);
   const[v,vs]=zIsole('vol zu0'),vo=boite('vovo',vs,'position:absolute;inset:0;background:#08090c;opacity:.5;will-change:opacity');
   const dh=boite('ztot',us,plein),dd=boite('ztot',dh,plein),pa=boite('ztot',dd,plein+';will-change:transform,opacity');rond([dh,dd]);pa.append(A);dh.style.transform=M.dh[0].transform;u.style.zIndex=8;
-  N.push(v,C.t);document.body.append(v,C.t,u);zRemet(A,P.A);zRemet(C.c[0],C.c[1]);if(!r.her){const f=fond(document.body);if(f[1]==='none')vs.insertBefore(boite('zcache',vs,`position:absolute;left:${r.left-1}px;top:${r.top-1}px;width:${r.width+2}px;height:${r.height+2}px;border-radius:${rd}px;background:${f[0]}`),vo);else{cache=e;e.style.visibility='hidden'}}
+  N.push(v,C.t);document.body.append(v,C.t,u);
+  zDessine();const V=[];if(F.B.some(Boolean)&&e.matches('.tl')){F.A=cote(0,e,[...R.attributes].map(a=>[a.name,a.value])).map((q,i)=>F.B[i]&&q);F.B=F.B.map((q,i)=>F.A[i]&&q);
+    if(F.A.some(Boolean)){pose();const t=C.c[0].querySelector('.tl,button'),X=[...e.querySelectorAll('*')],Y=t?t.querySelectorAll('*'):[];F.A.forEach((q,i)=>{const g=F.B[i];if(!q||!cale('A',q)||!cale('B',g)){q?.w.remove();g?.w.remove();return}Y[X.indexOf(q.e)]?.style.setProperty('visibility','hidden','important');g.e.style.setProperty('visibility','hidden','important');const k=K.map(x=>1-x);V.push([g,suite(g,q.r,g.r,k),1],[q,suite(q,q.r,g.r,k),0])});
+      rond([F.dh,F.dd]);F.dh.style.transform=M.dh[0].transform;F.dd.style.transform=M.dd[0].transform;for(const[q,k,w]of V){q.w.style.transform=k[0].transform;if(!w)q.w.style.opacity=0}}}
+  if(cvo.length)images(1,()=>zRecopie(cvo));zRemet(A,P.A);zRemet(C.c[0],C.c[1]);if(!r.her){const f=fond(document.body);if(f[1]==='none')vs.insertBefore(boite('zcache',vs,`position:absolute;left:${r.left-1}px;top:${r.top-1}px;width:${r.width+2}px;height:${r.height+2}px;border-radius:${rd}px;background:${f[0]}`),vo);else{cache=e;e.style.visibility='hidden'}}
   /* on fait défiler pendant l’arrivée : le mouvement se termine aussitôt, rien ne reste collé */
   const yd=scrollY,defile=()=>{if(fini)removeEventListener('scroll',defile);else if(Math.abs(scrollY-yd)>1){removeEventListener('scroll',defile);VOL?.()}};addEventListener('scroll',defile,{passive:true});
-  images(2,()=>{zTient();T.push(setTimeout(zTient,45));const D=480;for(const[x,k]of[[dh,M.dh],[dd,M.dd],[C.dh,M.dh],[C.dd,M.dd],[C.f1,M.fo],[C.f2,M.fo],[pa,M.pa]])va(x,k,D);va(vo,[{opacity:.5},{opacity:0}],300);/* Poids : la carte du haut est déjà à sa place, l’accueil apparaît autour d’elle sans bande vide */if(r.her)va(C.t,[{opacity:1},{opacity:1,offset:.45},{opacity:0}],260);va(pa,[{opacity:1},{opacity:1,offset:.15},{opacity:0}],130);if(!r.her)va(C.f2,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],240);
+  images(2,()=>{zTient();T.push(setTimeout(zTient,45));const D=480;for(const[x,k]of[[dh,M.dh],[dd,M.dd],[C.dh,M.dh],[C.dd,M.dd],[C.f1,M.fo],[C.f2,M.fo],[pa,M.pa]])va(x,k,D);va(vo,[{opacity:.5},{opacity:0}],300);if(F.t){va(F.dh,M.dh,D);va(F.dd,M.dd,D);const o=(L,...k)=>va(L,k.map(([ms,v])=>({opacity:v,offset:Math.min(1,ms/D)})),D);for(const[q,k,w]of V){va(q.w,k,D);if(q.p)va(q.p,K.map((_,i)=>({transform:q.tr(penche(D,i))})),D);const x=q.o[4]?.x,n=q.o[4]?.n;tire(q,D);for(const m of q.c.querySelectorAll('small'))w?o(m,[0,1],[110,0],[D,0]):o(m,[0,0],[280,0],[420,1],[D,1]);
+    if(!w)x?o(q.w,[0,0],[60,0],[170,1],[D,1]):n?o(q.w,[0,0],[270,0],[330,1],[D,1]):o(q.w,[0,0],[60,0],[200,1],[D,1]);else if(x)x>1?o(q.w,[0,1],[170,1],[210,0],[D,0]):o(q.w,[0,1],[60,1],[170,0],[D,0]);else n?o(q.w,[0,1],[330,1],[350,0],[D,0]):o(q.w,[0,1],[200,1],[250,0],[D,0])}}/* Poids : la carte du haut est déjà à sa place, l’accueil apparaît autour d’elle sans bande vide */if(r.her)va(C.t,[{opacity:1},{opacity:1,offset:.45},{opacity:0}],260);va(pa,[{opacity:1},{opacity:1,offset:.15},{opacity:0}],130);if(!r.her)va(C.f2,[{opacity:1},{opacity:1,offset:F.t?.6:.5},{opacity:0}],F.t?400:240);if(F.h)va(C.de,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],400);
     /* la vraie vignette est toujours restée peinte sous son cache : Safari n’a rien à refaire à l’arrivée */
     T.push(setTimeout(()=>{if(cache)cache.style.visibility=''},D-20));/* si le téléphone a pris du retard, la copie reste posée le temps que la vraie vignette soit peinte */
     let tard=0,av=performance.now();const suis=()=>{if(fini)return;const n=performance.now();if(n-av>90)tard=1;av=n;requestAnimationFrame(suis)};requestAnimationFrame(suis);T.push(setTimeout(()=>tard?T.push(setTimeout(stop,420)):stop(),D+110));
