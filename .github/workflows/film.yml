@@ -27,7 +27,7 @@ jobs:
           xcrun simctl openurl $ID https://example.com || true; sleep 25
           open -a Simulator; sleep 60
           xcrun simctl openurl $ID http://127.0.0.1:1/ || true; sleep 20
-          python3 banc/banc.py $ID /tmp/captures 1500 ralenti.js || true
+          python3 banc/banc.py $ID /tmp/captures 900 zero.js || true
       - name: Déposer
         if: always()
         run: |

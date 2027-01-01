@@ -1737,16 +1737,21 @@ function morph(b,run,ferme){
   /* dessus : l’écran quitté, tel qu’il était ; dessous : l’accueil, vivant */
   const o=ui.org,lu=o&&o.t===t0;if(lu&&o.d===ui.tab&&Math.abs(scrollY-o.y)>2)scrollTo({top:o.y,behavior:'instant'});
   let e=lu||t0==='poids'?origine(t0,o):null;if(e){const q=e.getBoundingClientRect();if(q.bottom<90||q.top>H-130)e=null}
+  /* les pages du livret qu’on ne voit pas n’ont pas à être repeintes ailleurs */
+  for(const n of P.k)if(n.querySelectorAll)for(const q of n.querySelectorAll('.sht'))if(q.style.visibility==='hidden')q.replaceChildren();
   const[u,us]=zIsole('vol zu1'),A=zPose(P);N.push(u);
   if(!e){boite('ztot',us,plein).append(A);u.style.willChange='opacity';document.body.append(u);zRemet(A,P.A);images(2,()=>{va(u,[{opacity:1},{opacity:0}],170);T.push(setTimeout(stop,185))});return}
   for(const a of main.getAnimations({subtree:true}))try{const q=a.effect;if(q.getComputedTiming().iterations!==Infinity)a.finish();else if(q.target.closest('.tl')&&q.getTiming().duration>0)a.currentTime=q.getTiming().duration*.45}catch(_){}
   zTient();[r,rd]=mes(e);const M=cadre(K.map(x=>1-x));C=carte(e,[...R.attributes].map(a=>[a.name,a.value]),M);
   const[v,vs]=zIsole('vol zu0'),vo=boite('vovo',vs,'position:absolute;inset:0;background:#08090c;opacity:.5;will-change:opacity');
   const dh=boite('ztot',us,plein),dd=boite('ztot',dh,plein),pa=boite('ztot',dd,plein+';will-change:transform,opacity');rond([dh,dd]);pa.append(A);dh.style.transform=M.dh[0].transform;u.style.zIndex=8;
-  N.push(v,C.t);document.body.append(v,C.t,u);zRemet(A,P.A);zRemet(C.c[0],C.c[1]);if(!r.her){const f=fond(document.body);if(f[1]==='none')vs.insertBefore(boite('ztot',vs,`left:${r.left-1}px;top:${r.top-1}px;width:${r.width+2}px;height:${r.height+2}px;border-radius:${rd}px;background:${f[0]}`),vo);else{cache=e;e.style.visibility='hidden'}}
+  N.push(v,C.t);document.body.append(v,C.t,u);zRemet(A,P.A);zRemet(C.c[0],C.c[1]);if(!r.her){const f=fond(document.body);if(f[1]==='none')vs.insertBefore(boite('zcache',vs,`position:absolute;left:${r.left-1}px;top:${r.top-1}px;width:${r.width+2}px;height:${r.height+2}px;border-radius:${rd}px;background:${f[0]}`),vo);else{cache=e;e.style.visibility='hidden'}}
+  /* on fait défiler pendant l’arrivée : le mouvement se termine aussitôt, rien ne reste collé */
+  const yd=scrollY,defile=()=>{if(fini)removeEventListener('scroll',defile);else if(Math.abs(scrollY-yd)>1){removeEventListener('scroll',defile);VOL?.()}};addEventListener('scroll',defile,{passive:true});
   images(2,()=>{zTient();T.push(setTimeout(zTient,45));const D=480;for(const[x,k]of[[dh,M.dh],[dd,M.dd],[C.dh,M.dh],[C.dd,M.dd],[C.f1,M.fo],[C.f2,M.fo],[pa,M.pa]])va(x,k,D);va(vo,[{opacity:.5},{opacity:0}],300);va(pa,[{opacity:1},{opacity:1,offset:.15},{opacity:0}],130);if(!r.her)va(C.f2,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],240);
     /* la vraie vignette est toujours restée peinte sous son cache : Safari n’a rien à refaire à l’arrivée */
-    T.push(setTimeout(()=>{if(cache)cache.style.visibility=''},D-20));T.push(setTimeout(stop,D+110));
+    T.push(setTimeout(()=>{if(cache)cache.style.visibility=''},D-20));/* si le téléphone a pris du retard, la copie reste posée le temps que la vraie vignette soit peinte */
+    let tard=0,av=performance.now();const suis=()=>{if(fini)return;const n=performance.now();if(n-av>90)tard=1;av=n;requestAnimationFrame(suis)};requestAnimationFrame(suis);T.push(setTimeout(()=>tard?T.push(setTimeout(stop,420)):stop(),D+110));
     const cv=$$('canvas',e),cz=[...C.c[0].querySelectorAll('canvas')];if(cv.length)T.push(setTimeout(()=>zRecopie(cv.map((x,i)=>[x,cz[i]])),70))})}
 setTimeout(zFeuille,1800);
 const trans=(b,run)=>{const d=b.closest('.dock');if(d&&b.dataset.act==='go'&&b.dataset.arg==='accueil'&&origine0(ui.tab)){if(ui.org?.t===ui.tab&&ui.org.d==='accueil'&&history.state?.d===1&&!$('dialog').open){ui.retour=1;setTimeout(()=>ui.retour=0,600);return history.back()}return morph(null,run,1)}if(!d)ui.org={t:b.dataset.act==='go'||b.dataset.act==='ouvre'?b.dataset.arg:b.dataset.act,a:b.dataset.act,g:b.dataset.arg||'',d:ui.tab,y:scrollY};else if(b.dataset.act==='go')ui.org=null;if(!d&&b.dataset.act==='go'&&ui.tab==='accueil'){const r=run;run=()=>{try{history.pushState({d:1},'','#'+b.dataset.arg)}catch(e){}r()}}morph(b,run)};
