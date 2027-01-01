@@ -1,0 +1,28 @@
+Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+4
+    iPhone 16 Pro (15ADD702-F910-4481-A923-7A030B0B44DB) (Shutdown) 
+essai photo 0 : 4.0 s
+essai photo 1 : 0.6 s
+essai photo 2 : 0.2 s
+essai photo 3 : 0.2 s
+début
+photo par simctl bloquée
+seances-o 20
+seances-o 90
+seances-o 150
+seances-o 400
+seances-f 140
+seances-f 300
+coeur-o 40
+coeur-o 140
+coeur-o 500
+coeur-f 300
+progression-o 60
+photo écran Command '['screencapture', '-x', '-t', 'jpg', '/tmp/captures/progression-o-200.jpg']' timed out after 45 seconds
+progression-o 200
+progression-f 300
+passeport-o 60
+passeport-o 160
+muscles-o 140
+muscles-f 250
+FINI
