@@ -1,0 +1,6 @@
+2027-01-02 18:09:14.151 E  healthd[12505:c874] [com.apple.HealthKit:auth] Client com.apple.shortcuts is not read authorized for data type(s).
+2027-01-02 18:13:51.116 Df SuiviForme[27531:12495] [com.apple.WebKit:AppSSO] 0x11c04c0e0 - SOAuthorizationCoordinator::tryAuthorize
+2027-01-02 18:13:51.136 A  SuiviForme[27531:12495] (AppSSO) canPerformAuthorizationWithURL
+2027-01-02 18:13:51.137 A  SuiviForme[27531:12495] (AppSSOCore) canPerformAuthorizationWithURL
+2027-01-02 18:13:51.144 Df SuiviForme[27531:12495] [com.apple.xpc:connection] [0x10d22f9f0] activating connection: mach=true listener=false peer=false name=com.apple.ak.authorizationservices.xpc
+2027-01-02 18:13:53.590 Df SuiviForme[27531:12495] [com.apple.WebKit:AppSSO] SOAuthorizationCoordinator::tryAuthorize: The requested URL is not registered for AppSSO handling. No further action needed.

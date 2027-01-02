@@ -1,0 +1,111 @@
+{
+  "BuildMachineOSBuild" => "24H241"
+  "CADisableMinimumFrameDurationOnPhone" => 1
+  "CFBundleDevelopmentRegion" => "fr"
+  "CFBundleDisplayName" => "Suivi Forme"
+  "CFBundleDocumentTypes" => [
+    0 => {
+      "CFBundleTypeName" => "Données de forme"
+      "CFBundleTypeRole" => "Viewer"
+      "LSHandlerRank" => "Alternate"
+      "LSItemContentTypes" => [
+        0 => "public.json"
+      ]
+    }
+  ]
+  "CFBundleExecutable" => "SuiviForme"
+  "CFBundleIcons" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIcons~ipad" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+        1 => "AppIcon76x76"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIdentifier" => "app.suiviforme.ios"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleLocalizations" => [
+    0 => "fr"
+  ]
+  "CFBundleName" => "SuiviForme"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneOS"
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "22F76"
+  "DTPlatformName" => "iphoneos"
+  "DTPlatformVersion" => "18.5"
+  "DTSDKBuild" => "22F76"
+  "DTSDKName" => "iphoneos18.5"
+  "DTXcode" => "1640"
+  "DTXcodeBuild" => "16F6"
+  "ITSAppUsesNonExemptEncryption" => 0
+  "LSRequiresIPhoneOS" => 1
+  "LSSupportsOpeningDocumentsInPlace" => 1
+  "MinimumOSVersion" => "16.0"
+  "NSCameraUsageDescription" => "Pour photographier votre ticket de courses. La photo reste sur votre iPhone."
+  "NSHealthShareUsageDescription" => "Suivi Forme lit vos pesées, vos pas, vos nuits, votre cœur et vos séances pour les afficher. Rien ne quitte votre iPhone."
+  "NSHealthUpdateUsageDescription" => "Suivi Forme ne modifie rien dans Santé."
+  "UIDeviceFamily" => [
+    0 => 1
+    1 => 2
+  ]
+  "UIFileSharingEnabled" => 1
+  "UILaunchScreen" => {
+    "UIColorName" => "Fond"
+  }
+  "UIRequiredDeviceCapabilities" => [
+    0 => "arm64"
+  ]
+  "UIStatusBarStyle" => "UIStatusBarStyleLightContent"
+  "UISupportedInterfaceOrientations" => [
+    0 => "UIInterfaceOrientationPortrait"
+  ]
+}
+_CodeSignature
+AppIcon60x60@2x.png
+AppIcon76x76@2x~ipad.png
+Assets.car
+Info.plist
+PkgInfo
+SuiviForme
+web
+
+build/Payload/SuiviForme.app/_CodeSignature:
+CodeResources
+
+build/Payload/SuiviForme.app/web:
+index.html
+lieux.json
+ocr
+police-0.woff2
+police-1.woff2
+police-2.woff2
+police-3.woff2
+police-4.woff2
+police-5.woff2
+police-6.woff2
+police-7.woff2
+police-8.woff2
+police-9.woff2
+
+build/Payload/SuiviForme.app/web/ocr:
+essai-1.html
+fra.traineddata.gz
+LICENCE-Apache-2.0.txt
+LISEZMOI.md
+tesseract-core-simd-lstm.wasm.js
+tesseract.min.js
+worker.min.js

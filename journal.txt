@@ -1,0 +1,10 @@
+Xcode 16.4
+Build version 16F6
+warning: All interface orientations must be supported unless the app requires full screen. (in target 'SuiviForme' from project 'SuiviForme')
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'SuiviForme' from project 'SuiviForme')
+/Users/runner/work/suivi-forme/suivi-forme/ios/Tests/Essais.swift:56: error: -[Essais.Essais testA_Sante] : Failed to tap "Plus tard" Button: No matches found for Elements matching predicate '"Plus tard" IN identifiers' from input {(
+Test Case '-[Essais.Essais testA_Sante]' failed (93.159 seconds).
+/Users/runner/work/suivi-forme/suivi-forme/ios/Tests/Essais.swift:86: error: -[Essais.Essais testB_Saisie] : XCTAssertTrue failed
+Test Case '-[Essais.Essais testB_Saisie]' failed (95.308 seconds).
+/Users/runner/work/suivi-forme/suivi-forme/ios/Tests/Essais.swift:111: error: -[Essais.Essais testC_Pages] : Failed to swipe up Target Application 'app.suiviforme.ios': Timed out while evaluating UI query.
+Test Case '-[Essais.Essais testC_Pages]' failed (188.704 seconds).
