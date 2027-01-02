@@ -1,5 +1,5 @@
 /* Hors connexion : la page récente d'abord, la copie si le réseau manque ou traîne. Aucune donnée personnelle ici. */
-const V='app-0bb0d1e755',P='polices-1',O='ocr-1',F=['./','manifest.webmanifest','icones/180.png','icones/192.png','icones/512.png'],L='lieux-1';
+const V='app-afba12cdeb',P='polices-1',O='ocr-1',F=['./','manifest.webmanifest','icones/180.png','icones/192.png','icones/512.png'],L='lieux-1';
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==P&&x!==O&&x!==L).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 const copie=async(n,q,r)=>{if(r.ok){const c=await caches.open(n);await c.put(q,r.clone())}return r};
